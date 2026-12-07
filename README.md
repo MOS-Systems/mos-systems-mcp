@@ -183,7 +183,7 @@ Paste this into the Grok plugin form.
 How to test it
 
 1. Clone the repository, install Node.js 20+, and run: npm ci && npm test && npm run build && npm run smoke
-   The unit tests mock MOS. The smoke test starts the server and completes MCP initialize plus tools/list (HTTP and stdio).
+   The unit tests mock MOS. The smoke test starts the server, completes MCP initialize plus tools/list (HTTP and stdio), and runs the MCP Inspector CLI with tools/list --strict.
 2. Start it: MOS_TRANSPORT=http HOST=127.0.0.1 PORT=8787 node dist/index.js
 3. Liveness: curl -s http://127.0.0.1:8787/healthz
 4. Initialize (no MOS key required while MOS_OAUTH_ENABLED is unset):
@@ -204,13 +204,13 @@ How to test it
 
 A local capture of `GET /healthz`, `initialize`, and `tools/list` is in [docs/live-responses.png](docs/live-responses.png).
 
-Inspector UI, optional, against a running server:
+`npm run smoke` starts the server, completes `initialize` and `tools/list` over HTTP and stdio, then runs the MCP Inspector CLI (`tools/list --strict`). The same UI is available with:
 
 ```bash
-npx --yes @modelcontextprotocol/inspector
+npx @modelcontextprotocol/inspector
 ```
 
-Point it at `http://127.0.0.1:8787/mcp` with transport Streamable HTTP. For a headless check, `npm run smoke` uses the official MCP client (the same protocol the inspector speaks). `RUN_INSPECTOR=1 npm run smoke` also tries the inspector CLI.
+Point it at `http://127.0.0.1:8787/mcp` with transport Streamable HTTP.
 
 ## Development
 

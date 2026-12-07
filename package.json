@@ -43,6 +43,7 @@
     "zod": "^3.25.76"
   },
   "devDependencies": {
+    "@modelcontextprotocol/inspector": "^2.18.0",
     "@types/node": "^22.19.3",
     "tsx": "^4.21.0",
     "typescript": "^5.9.3",

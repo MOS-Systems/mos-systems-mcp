@@ -1,5 +1,7 @@
 import { spawn } from "node:child_process";
 import { once } from "node:events";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
@@ -87,9 +89,7 @@ async function httpSmoke() {
     }
     const names = await listTools(new StreamableHTTPClientTransport(new URL(`${base}/mcp`)));
     console.log(`http initialize ok, ${names.length} tools`);
-    if (process.env.RUN_INSPECTOR === "1") {
-      await inspectorCli();
-    }
+    await inspectorCli();
   } finally {
     child.kill("SIGTERM");
     await once(child, "exit").catch(() => undefined);
@@ -109,9 +109,10 @@ async function stdioSmoke() {
 }
 
 async function inspectorCli() {
+  const inspector = join(dirname(fileURLToPath(import.meta.url)), "../node_modules/.bin/mcp-inspector");
   const child = spawn(
-    "npx",
-    ["--yes", "@modelcontextprotocol/inspector", "--cli", `${base}/mcp`, "--method", "tools/list"],
+    inspector,
+    ["--cli", `${base}/mcp`, "--method", "tools/list", "--strict"],
     { stdio: ["ignore", "pipe", "pipe"] },
   );
   let out = "";

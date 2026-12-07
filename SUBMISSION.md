@@ -36,7 +36,7 @@ Copy the fenced block from the README section **How to test it** into the Grok f
 How to test it
 
 1. Clone the repository, install Node.js 20+, and run: npm ci && npm test && npm run build && npm run smoke
-   The unit tests mock MOS. The smoke test starts the server and completes MCP initialize plus tools/list (HTTP and stdio).
+   The unit tests mock MOS. The smoke test starts the server, completes MCP initialize plus tools/list (HTTP and stdio), and runs the MCP Inspector CLI with tools/list --strict.
 2. Start it: MOS_TRANSPORT=http HOST=127.0.0.1 PORT=8787 node dist/index.js
 3. Liveness: curl -s http://127.0.0.1:8787/healthz
 4. Initialize (no MOS key required while MOS_OAUTH_ENABLED is unset):
