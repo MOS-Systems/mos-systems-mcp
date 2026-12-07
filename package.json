@@ -1,0 +1,51 @@
+{
+  "name": "mos-systems-mcp",
+  "version": "0.1.0",
+  "description": "Remote MCP server and Cursor/Grok plugin for MOS Systems (CRM, offers, QR-invoices, projects, tickets).",
+  "type": "module",
+  "license": "MIT",
+  "author": "MOS Systems GmbH <martin@musaj.com>",
+  "homepage": "https://mos-systems.ch",
+  "keywords": [
+    "mcp",
+    "mos-systems",
+    "crm",
+    "qr-rechnung",
+    "cursor-plugin"
+  ],
+  "bin": {
+    "mos-systems-mcp": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "assets/logo.png",
+    "plugin.json",
+    "mcp.json",
+    ".cursor-plugin/plugin.json",
+    "skills",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "dev": "tsx src/index.ts",
+    "test": "vitest run",
+    "smoke": "node scripts/inspector-smoke.mjs",
+    "validate": "node scripts/validate-manifests.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.24.3",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.3",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
+  }
+}

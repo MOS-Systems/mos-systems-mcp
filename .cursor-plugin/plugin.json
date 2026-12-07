@@ -1,0 +1,32 @@
+{
+  "name": "mos-systems",
+  "version": "0.1.0",
+  "description": "MOS Systems for Grok and Cursor: Swiss CRM, offers (Offerten), QR-invoices, projects, and support tickets through the caller's own API key.",
+  "author": {
+    "name": "MOS Systems GmbH",
+    "email": "martin@musaj.com"
+  },
+  "homepage": "https://mos-systems.ch",
+  "license": "MIT",
+  "keywords": ["mos", "crm", "invoices", "qr-rechnung", "switzerland", "mcp"],
+  "logo": "assets/logo.png",
+  "skills": "./skills",
+  "rules": "./rules",
+  "mcpServers": "./mcp.json",
+  "variables": {
+    "type": "object",
+    "properties": {
+      "MOS_MCP_URL": {
+        "type": "string",
+        "title": "MOS MCP server URL",
+        "description": "Streamable HTTP endpoint of a deployed mos-systems-mcp server, including the /mcp path. Example: https://mcp.example.com/mcp"
+      },
+      "MOS_API_KEY": {
+        "type": "string",
+        "title": "MOS API key",
+        "description": "API key from the MOS developer portal (https://mos-systems.ch/developer, login required). Sent as Authorization: Bearer and as X-MOS-API-Key. Do not commit this value."
+      }
+    },
+    "required": ["MOS_MCP_URL", "MOS_API_KEY"]
+  }
+}

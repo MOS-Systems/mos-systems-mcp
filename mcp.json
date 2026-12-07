@@ -1,0 +1,13 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "mos-systems": {
+      "type": "streamable-http",
+      "url": "${MOS_MCP_URL}",
+      "headers": {
+        "Authorization": "Bearer ${MOS_API_KEY}",
+        "X-MOS-API-Key": "${MOS_API_KEY}"
+      }
+    }
+  }
+}

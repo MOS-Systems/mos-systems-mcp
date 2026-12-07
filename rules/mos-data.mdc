@@ -1,0 +1,10 @@
+---
+description: Use MOS MCP tools for tenant data and treat unpublished API paths as assumptions.
+alwaysApply: true
+---
+
+When this plugin is enabled, customer, invoice, offer, project, and ticket facts come from MOS tools. Do not invent records, amounts, or Swiss QR references.
+
+Read tools are safe to call. Write tools (`mos_create_contact`, `mos_update_contact`, `mos_create_offer_draft`, `mos_create_invoice_draft`, `mos_create_ticket`, `mos_reply_ticket`) change the caller's live tenant. Show the payload and wait for a yes.
+
+`mos_health` is the only tool whose MOS URLs were verified without an API key. Every other path is an assumption in `src/endpoints.ts`. On 404, report that and stop. Do not probe undocumented URLs.

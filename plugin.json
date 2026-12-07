@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "mos-systems",
+  "version": "0.1.0",
+  "description": "MOS Systems for Grok and Cursor: Swiss CRM, offers (Offerten), QR-invoices, projects, and support tickets through the caller's own API key.",
+  "author": {
+    "name": "MOS Systems GmbH",
+    "email": "martin@musaj.com",
+    "url": "https://mos-systems.ch"
+  },
+  "homepage": "https://mos-systems.ch",
+  "license": "MIT",
+  "keywords": ["mos", "crm", "invoices", "qr-rechnung", "switzerland", "mcp"]
+}
