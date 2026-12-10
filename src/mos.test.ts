@@ -3,8 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createFetchHandler, CORS_HEADERS, extractCredentials } from "./app.js";
 import { loadConfig } from "./config.js";
 import { applyPath, MosClient } from "./mosClient.js";
-import { SERVER_VERSION } from "./server.js";
-import { SERVER_INSTRUCTIONS } from "./toolText.js";
+import { SERVER_INSTRUCTIONS, SERVER_VERSION } from "./server.js";
 import { httpErrorText, MISSING_KEY_TEXT, TOOL_NAMES, TOOL_SPECS } from "./tools.js";
 
 /** Snapshot of tools/list from https://mcp.mos-systems.ch/mcp. */
@@ -85,17 +84,22 @@ describe("configuration", () => {
 });
 
 describe("tools/list matches the live server", () => {
-  it("lists the same 15 tools in the same order", async () => {
+  it("keeps the live 15 tools in order and adds mos_where_is", async () => {
     const { body } = await rpc(createFetchHandler(config()), "tools/list", {});
     const names = body.result.tools.map((tool: { name: string }) => tool.name);
-    expect(names).toEqual(LIVE.tools.map((tool) => tool.name));
-    expect(names).toHaveLength(15);
-    expect(TOOL_NAMES).toEqual(names);
+    const liveNames = LIVE.tools.map((tool) => tool.name);
+    expect(names.slice(0, 15)).toEqual(liveNames);
+    expect(names).toEqual([...liveNames, "mos_where_is"]);
+    expect(TOOL_NAMES).toEqual(liveNames);
   });
 
-  it("serves identical titles, descriptions, schemas, annotations, and execution hints", async () => {
+  it("serves identical titles, descriptions, schemas, annotations, and execution hints for the live tools", async () => {
     const { body } = await rpc(createFetchHandler(config()), "tools/list", {});
-    expect(body.result.tools).toEqual(LIVE.tools);
+    expect(body.result.tools.slice(0, 15)).toEqual(LIVE.tools);
+    const where = body.result.tools[15];
+    expect(where.name).toBe("mos_where_is");
+    expect(where.annotations.readOnlyHint).toBe(true);
+    expect(where.annotations.destructiveHint).toBe(false);
   });
 
   it("uses only the documented MOS paths", () => {
@@ -129,7 +133,15 @@ describe("HTTP surface", () => {
       title: "MOS Systems",
       websiteUrl: "https://mos-systems.ch",
     });
-    expect(body.result.capabilities).toEqual({ tools: { listChanged: true } });
+    expect(body.result.capabilities).toEqual({
+      tools: { listChanged: true },
+      resources: { listChanged: true },
+      prompts: { listChanged: true },
+    });
+    expect(body.result.instructions).toContain("mos_where_is");
+    expect(body.result.instructions).toContain("mos://map");
+    expect(body.result.instructions).toContain("Endgültig löschen ist verboten");
+    expect(body.result.instructions).not.toMatch(/Daten bleiben in der Schweiz|gehostet in der Schweiz/i);
     expect(body.result.instructions).toBe(SERVER_INSTRUCTIONS);
     expect(SERVER_VERSION).toBe("1.0.0");
   });

@@ -7,11 +7,13 @@ description: >
 
 # Invoice status
 
-Read-only. This plugin does not create, send, or book invoices and does not produce the Swiss QR slip. That happens in MOS.
+The skill `mos-offerten-rechnungen` is the full guide (quotes, dunning, QR slip, where the screens are). Follow it for anything beyond a status check. Call `mos_where_is` with "Rechnung" or "Mahnung" before you name a menu or URL.
+
+Read-only. This plugin does not create, send, or book invoices and does not produce the Swiss QR slip. That happens in MOS, and only after an explicit yes.
 
 ## Steps
 
-1. Call `mos_list_invoices`. Filter with `status` when the user names one: `1` open, `2` paid, `3` partial, `4` cancelled. Add `limit` and `offset` for paging.
+1. Call `mos_where_is` with the task, then `mos_list_invoices`. Filter with `status` when the user names one: `1` open, `2` paid, `3` partial, `4` cancelled. Add `limit` and `offset` for paging.
 2. Show number, customer, total, currency, and status from the returned rows. The documented example object has `id`, `number`, `status`, `status_label`, `total`, `currency`.
 3. Call `mos_get_invoice` with the `id` for one invoice with its line items.
 4. Add up amounts only from returned values and say which currency they are in. Do not mix currencies.

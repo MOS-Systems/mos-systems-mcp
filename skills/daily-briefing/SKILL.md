@@ -7,11 +7,11 @@ description: >
 
 # Daily briefing
 
-Use read tools only. Do not call `mos_chat` and do not change webhooks during a briefing.
+Use read tools only. Do not call `mos_chat` and do not change webhooks during a briefing. Where a list sits in the menu is `mos_where_is`, and the skills `mos-offerten-rechnungen` and `mos-projekte`. Do not guess a URL.
 
 ## Steps
 
-1. Call `mos_get_me` first. It shows which scopes and modules the key has, so you know which lists you can read.
+1. Call `mos_get_me` first. It shows which scopes and modules the key has, so you know which lists you can read. Call `mos_where_is` when the person also wants the screen.
 2. Call `mos_list_invoices` with `status: 1` (open) and `status: 3` (partial), each with a small `limit` (for example 20).
 3. Call `mos_list_projects` with `status: "in_progress"` and a small `limit`.
 4. Write two short sections: invoices that need attention, projects in progress. Use only rows the tools returned. Use `meta.total` for counts.

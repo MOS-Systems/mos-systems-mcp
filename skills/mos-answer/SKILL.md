@@ -7,11 +7,11 @@ description: >
 
 # MOS.Answer
 
-`mos_chat` spends MOS.Answer credits. Treat every call as a paid action.
+`mos_chat` spends MOS.Answer credits. Treat every call as a paid action. Where the MOS.Answer symbol sits in a list is `mos_where_is` with "MOS.Answer". There is no fixed app path.
 
 ## Steps
 
-1. Prefer the read tools (contacts, invoices, projects) when they can answer the question.
+1. Prefer the read tools (contacts, invoices, projects) and `mos_where_is` when they can answer the question.
 2. If MOS.Answer is needed, call `mos_get_answer_billing` to check the credit, and tell the user that the question will use credit.
 3. Send the question with `mos_chat` only after the user agrees. Pass the user's question in `message`.
 4. Show the `answer` from the response. If `meta.cost_credits` is present, mention the cost.

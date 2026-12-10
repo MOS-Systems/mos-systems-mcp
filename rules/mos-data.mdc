@@ -3,8 +3,8 @@ description: Use MOS MCP tools for tenant data, confirm writes, and treat MOS.An
 alwaysApply: true
 ---
 
-When this plugin is enabled, customer, invoice, and project facts come from MOS tools. Do not invent records, amounts, or Swiss QR references.
+When this plugin is enabled, customer, invoice, and project facts come from MOS tools. Do not invent records, amounts, or Swiss QR references. Menu paths and screen URLs come from `mos_where_is` or the resource `mos://map`. Do not guess them.
 
-Read tools are safe to call. `mos_create_webhook` and `mos_delete_webhook` change the caller's live tenant. Show what you will send and wait for a yes. `mos_chat` spends MOS.Answer credits, so ask first.
+Read tools are safe to call. `mos_create_webhook` and `mos_delete_webhook` change the caller's live tenant. Show what you will send and wait for a yes. `mos_delete_webhook` deactivates a webhook subscription. Never permanently delete customers, documents, bookings, or other records. `mos_chat` spends MOS.Answer credits, so ask first.
 
-Never ask the user to paste an API key into the chat, and never repeat a key or webhook secret. On HTTP 401, 402, 403, 404, or 429, report the reason the tool returned and stop. Do not probe undocumented URLs.
+Never ask the user to paste an API key into the chat, and never repeat a key or webhook secret. On HTTP 401, 402, 403, 404, or 429, report the reason the tool returned and stop. HTTP 402 means the module is not booked or MOS.Answer has no credit: do not activate it. Do not probe undocumented URLs.

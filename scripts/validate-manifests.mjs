@@ -48,7 +48,7 @@ for (const name of used) {
 }
 
 const skillDirs = readdirSync(join(root, "skills"), { withFileTypes: true }).filter((entry) => entry.isDirectory());
-if (skillDirs.length < 3 || skillDirs.length > 8) fail(`expected 3-5 skills, found ${skillDirs.length}`);
+if (skillDirs.length < 3 || skillDirs.length > 40) fail(`expected 3-40 skills, found ${skillDirs.length}`);
 for (const dir of skillDirs) {
   const text = readFileSync(join(root, "skills", dir.name, "SKILL.md"), "utf8");
   if (!text.startsWith("---\n")) fail(`${dir.name} missing frontmatter`);
@@ -78,7 +78,7 @@ if (liveTools.length !== 15) fail(`expected 15 live tools, found ${liveTools.len
 for (const tool of liveTools) {
   if (!readme.includes(`\`${tool.name}\``)) fail(`README does not list ${tool.name}`);
 }
-const knownTools = new Set(liveTools.map((tool) => tool.name));
+const knownTools = new Set([...liveTools.map((tool) => tool.name), "mos_where_is"]);
 for (const dir of skillDirs) {
   const text = readFileSync(join(root, "skills", dir.name, "SKILL.md"), "utf8");
   for (const match of text.matchAll(/\bmos_[a-z_]+\b/g)) {

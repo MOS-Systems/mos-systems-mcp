@@ -40,7 +40,12 @@ async function listTools(transport) {
   try {
     const listed = await client.listTools();
     const names = listed.tools.map((tool) => tool.name).sort();
-    if (!names.includes("mos_get_health") || !names.includes("mos_list_contacts") || names.length !== 15) {
+    if (
+      !names.includes("mos_get_health") ||
+      !names.includes("mos_list_contacts") ||
+      !names.includes("mos_where_is") ||
+      names.length !== 16
+    ) {
       throw new Error(`unexpected tools: ${names.join(", ")}`);
     }
     return names;
@@ -87,6 +92,7 @@ async function httpSmoke() {
       throw new Error(`initialize failed: ${JSON.stringify(initBody)}`);
     }
     const names = await listTools(new StreamableHTTPClientTransport(new URL(`${base}/mcp`)));
+    await listGuide();
     console.log(`http initialize ok, ${names.length} tools`);
     await inspectorCli();
   } finally {
@@ -105,6 +111,32 @@ async function stdioSmoke() {
   });
   const names = await listTools(transport);
   console.log(`stdio initialize ok, ${names.length} tools`);
+}
+
+async function listGuide() {
+  const client = new Client({ name: "mos-smoke", version: "1.0.0" });
+  const transport = new StreamableHTTPClientTransport(new URL(`${base}/mcp`));
+  await client.connect(transport);
+  try {
+    const resources = await client.listResources();
+    if (!resources.resources.some((resource) => resource.uri === "mos://map")) {
+      throw new Error(`mos://map missing: ${resources.resources.map((resource) => resource.uri).join(", ")}`);
+    }
+    const prompts = await client.listPrompts();
+    const names = prompts.prompts.map((prompt) => prompt.name);
+    for (const name of [
+      "offerte_vorbereiten",
+      "offene_rechnungen",
+      "ticket_ueberblick",
+      "kunde_nachschlagen",
+      "modul_finden",
+    ]) {
+      if (!names.includes(name)) throw new Error(`prompt missing: ${name}`);
+    }
+    console.log(`resources ${resources.resources.length}, prompts ${names.length}`);
+  } finally {
+    await client.close();
+  }
 }
 
 async function inspectorCli() {

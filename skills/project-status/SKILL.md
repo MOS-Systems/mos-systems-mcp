@@ -7,11 +7,13 @@ description: >
 
 # Project status
 
-Read-only.
+The skill `mos-projekte` is the full guide (tasks, reports, time entries, menu paths). Call `mos_where_is` with "Projekt" before you name a menu or URL.
+
+Read-only. Do not delete a project. Closing or invoicing it needs an explicit yes and happens in MOS, not through this plugin.
 
 ## Steps
 
-1. Call `mos_list_projects`. Pass `status` only if the user named one (the portal shows `in_progress` as an example; other values are forwarded unchanged).
+1. Call `mos_where_is` with the project name or "Projekt", then `mos_list_projects`. Pass `status` only if the user named one (the portal shows `in_progress` as an example; other values are forwarded unchanged).
 2. List name, customer, and status from the returned rows. Use `limit` and `offset` for paging.
 3. Call `mos_get_project` with the `id` for one project. It returns the project with a task summary.
 4. Do not promise deadlines or progress figures the response did not contain.
