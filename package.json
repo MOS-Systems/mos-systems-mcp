@@ -1,17 +1,23 @@
 {
   "name": "mos-systems-mcp",
-  "version": "0.1.0",
-  "description": "Remote MCP server and Cursor/Grok plugin for MOS Systems (CRM, offers, QR-invoices, projects, tickets).",
+  "mcpName": "io.github.mos-systems/mos-systems-mcp",
+  "version": "1.0.0",
+  "description": "Connect Grok and Cursor to MOS Systems, the Swiss business platform for SMEs. Look up customers, invoices and projects, manage webhooks and ask MOS.Answer in plain language.",
   "type": "module",
   "license": "MIT",
   "author": "MOS Systems GmbH <martin@musaj.com>",
   "homepage": "https://mos-systems.ch",
   "keywords": [
     "mcp",
-    "mos-systems",
+    "mcp-server",
+    "grok",
+    "cursor",
     "crm",
-    "qr-rechnung",
-    "cursor-plugin"
+    "invoicing",
+    "webhooks",
+    "swiss",
+    "sme",
+    "mos-systems"
   ],
   "bin": {
     "mos-systems-mcp": "./dist/index.js"
@@ -24,7 +30,9 @@
     ".cursor-plugin/plugin.json",
     "skills",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "server.json",
+    "app.js"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
@@ -33,14 +41,16 @@
     "test": "vitest run",
     "smoke": "node scripts/inspector-smoke.mjs",
     "validate": "node scripts/validate-manifests.mjs",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "compare": "node scripts/compare-live.mjs",
+    "compare:live": "node scripts/compare-live.mjs --live"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.24.3",
-    "zod": "^3.25.76"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@modelcontextprotocol/inspector": "^2.18.0",
@@ -48,5 +58,12 @@
     "tsx": "^4.21.0",
     "typescript": "^5.9.3",
     "vitest": "^3.2.4"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/MOS-Systems/mos-systems-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/MOS-Systems/mos-systems-mcp/issues"
   }
 }

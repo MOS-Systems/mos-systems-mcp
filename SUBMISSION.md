@@ -1,62 +1,92 @@
 # Marketplace submission
 
-Use these values on the Grok form (<https://grok.com/marketplace/submit-a-plugin>) and the Cursor form (<https://cursor.com/marketplace/publish>). Do not invent a live MCP host. Deploy this repository first, then paste the resulting `https://<host>/mcp` URL. This repository does not provision DNS or a public host.
+Values for the Grok form (<https://grok.com/marketplace/submit-a-plugin>) and the Cursor form (<https://cursor.com/marketplace/publish>). The server runs at `https://mcp.mos-systems.ch/mcp`. This repository does not provision DNS or a public host.
 
-## Form values
+## Grok form fields
+
+Field names as on the form (checked 2026-12-08). Text fields have a 600-character limit.
 
 | Field | Value |
 | --- | --- |
+| First name / Last name | (the submitting person) |
+| Work email | martin@musaj.com |
 | Organization | MOS Systems GmbH |
-| Handle | mos-systems |
-| Email | martin@musaj.com |
+| Organization handle | mos-systems |
+| MCP server URL or public GitHub repository | https://github.com/MOS-Systems/mos-systems-mcp (or https://mcp.mos-systems.ch/mcp) |
+| Logo URL | https://mos-systems.ch/icon.png |
 | Website | https://mos-systems.ch |
-| Logo | https://mos-systems.ch/icon.png |
+| What it does | see below |
+| Where should it be listed? | Grok Bot and Cursor |
+| How to test it | see below |
+
+### What it does (389 characters)
+
+```text
+Connect Grok and Cursor to MOS Systems, the Swiss business platform for SMEs. Look up customers, invoices and projects, manage webhooks and ask MOS.Answer in plain language, with your own MOS API key. Hosted in Switzerland; every user only sees their own company's data. Write tools are labelled, and the plugin asks before creating or deactivating a webhook or spending MOS.Answer credit.
+```
+
+### How to test it, short form (521 characters)
+
+```text
+Server: https://mcp.mos-systems.ch/mcp (Streamable HTTP). No key needed for initialize and tools/list: 1) curl https://mcp.mos-systems.ch/health -> {"ok":true,...}. 2) POST /mcp initialize, then tools/list -> 15 tools; read tools have readOnlyHint. 3) tools/call needs a MOS API key as Authorization: Bearer <key>; without one the tool returns a clear error and no data. Read-only test key on request (contact email of this submission). Source and full steps: https://github.com/MOS-Systems/mos-systems-mcp#how-to-test-it
+```
+
+The long version is the README section **How to test it**, repeated at the end of this file.
+
+## Texts
+
+| | EN | DE |
+| --- | --- | --- |
+| Tagline | Your Swiss business software, now in your AI assistant. | Ihre Schweizer Business-Software, direkt im KI-Assistenten. |
+| Short | Connect Grok and Cursor to MOS Systems, the Swiss business platform for SMEs. Look up customers, invoices and projects, manage webhooks and ask MOS.Answer in plain language. | Verbindet Grok und Cursor mit MOS Systems, der Schweizer Business-Plattform für KMU. Kunden, Rechnungen und Projekte per Chat nachschlagen, Webhooks verwalten und MOS.Answer fragen. |
+| Long | MOS Systems brings CRM, quotes, invoices, projects and support together on one platform, hosted in Switzerland. This plugin lets Grok and Cursor work with your MOS data: look up customers, check invoices and their payment status, follow project progress, manage webhooks, and ask MOS.Answer questions about your business. Changes such as creating or deactivating a webhook happen only with your approval, and questions to MOS.Answer use your MOS.Answer credit. You connect with your own MOS API key, so every user only sees their own company's data. | MOS Systems vereint CRM, Offerten, Rechnungen, Projekte und Support auf einer Plattform, gehostet in der Schweiz. Mit diesem Plugin arbeiten Grok und Cursor direkt mit Ihren MOS-Daten: Kunden nachschlagen, Rechnungen und ihren Zahlungsstand prüfen, den Projektstand verfolgen, Webhooks verwalten und MOS.Answer Fragen zu Ihrem Geschäft stellen. Änderungen wie das Anlegen oder Deaktivieren eines Webhooks geschehen nur mit Ihrer Freigabe, und Fragen an MOS.Answer verbrauchen Ihr MOS.Answer-Guthaben. Die Verbindung läuft über Ihren eigenen MOS-API-Schlüssel, so sieht jeder nur die Daten seiner eigenen Firma. |
+
+## Other values
+
+| Field | Value |
+| --- | --- |
 | Logo file in this repo | `assets/logo.png` (same 1024×1024 icon) |
-| Targets | Grok Bot and Cursor |
-| One-line description | Swiss business software for Grok and Cursor: MOS Systems CRM, offers, QR-invoices, projects, and tickets via your API key. |
-| German one-line (if the form has a locale) | MOS Systems für Grok und Cursor: CRM, Offerten, QR-Rechnungen, Projekte und Tickets mit eigenem API-Schlüssel. |
-| MCP server URL | `https://<deployed-host>/mcp` after you deploy. Placeholder only — not live. |
-| Public repository | The git URL of this project once it is pushed. This environment could not create the remote (see the build report). |
+| Public repository | https://github.com/MOS-Systems/mos-systems-mcp |
+| MCP server URL | https://mcp.mos-systems.ch/mcp |
+| MCP Registry name | `io.github.mos-systems/mos-systems-mcp` (`server.json`) |
+| GitHub topics | mcp, mcp-server, grok, cursor, crm, invoicing, webhooks, swiss, sme, mos-systems |
 | License | MIT |
 | Homepage | https://mos-systems.ch |
 
 ## Plugin files the review will open
 
-- `.cursor-plugin/plugin.json` — Cursor / Grok Build manifest, logo, variables `MOS_MCP_URL` and `MOS_API_KEY`
+- `.cursor-plugin/plugin.json` — Cursor / Grok manifest, logo, variables `MOS_MCP_URL` and `MOS_API_KEY`
 - `plugin.json` — Agent Plugins manifest
 - `mcp.json` — Streamable HTTP, header injection of the API key
-- `skills/` — five skills
-- `README.md` — install, deploy, assumptions, and the test script below
+- `skills/` — six skills (CRM lookup, invoice status, project status, webhook setup, MOS.Answer, daily briefing)
+- `rules/mos-data.mdc` — confirm writes and paid MOS.Answer calls
+- `README.md` — tools, connection, assumptions, and the test script below
 
-## How to test it
+## Notes for the reviewer
 
-Copy the fenced block from the README section **How to test it** into the Grok form. It is repeated here so the form can be filled without scrolling the README.
+- The 15 tools and their schemas are identical to `tools/list` on `https://mcp.mos-systems.ch/mcp`. `npm run compare:live` checks this.
+- Auth is the caller's MOS API key (`Authorization: Bearer` or `X-MOS-API-Key`). There is no OAuth.
+- Write tools: `mos_create_webhook`, `mos_delete_webhook` (deactivates a subscription, `destructiveHint`), and `mos_chat` (spends MOS.Answer credits).
+- The server does not create, send, or book invoices and does not render a Swiss QR slip.
+
+## How to test it (long form)
 
 ```text
 How to test it
 
-1. Clone the repository, install Node.js 20+, and run: npm ci && npm test && npm run build && npm run smoke
-   The unit tests mock MOS. The smoke test starts the server, completes MCP initialize plus tools/list (HTTP and stdio), and runs the MCP Inspector CLI with tools/list --strict.
-2. Start it: MOS_TRANSPORT=http HOST=127.0.0.1 PORT=8787 node dist/index.js
-3. Liveness: curl -s http://127.0.0.1:8787/healthz
-4. Initialize (no MOS key required while MOS_OAUTH_ENABLED is unset):
-   curl -s http://127.0.0.1:8787/mcp \
+1. Server: https://mcp.mos-systems.ch/mcp (Streamable HTTP, stateless, JSON responses).
+2. Liveness: curl -s https://mcp.mos-systems.ch/health
+   Expect {"ok":true,"service":"mos-systems","version":"1.0.0","transport":"streamable-http","mcp":"/mcp"}.
+3. initialize (no key needed):
+   curl -s https://mcp.mos-systems.ch/mcp \
      -H 'content-type: application/json' \
      -H 'accept: application/json, text/event-stream' \
      -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"grok-review","version":"0"}}}'
-   Expect a JSON-RPC result with serverInfo.name "mos-systems".
-5. tools/list with the same headers and {"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}.
-   Expect mos_health, mos_search_contacts, mos_list_offers, mos_list_invoices, mos_list_projects, mos_list_tickets, and the create/update/reply tools. Read tools have readOnlyHint true. mos_update_contact has destructiveHint true.
-6. Call mos_health (no API key). It requests the live public endpoints https://mos-systems.ch/api/health and https://mos-systems.ch/api/status and should show status ok.
-7. Call mos_search_contacts without a key. The tool returns an error that a MOS API key is missing, and it does not invent contacts.
-8. With a key from https://mos-systems.ch/developer (login required), repeat tools/call for mos_search_contacts with header Authorization: Bearer <key> or X-MOS-API-Key: <key>. A malformed key is forwarded and MOS returns invalid_api_key. A missing key on the public API returns missing_api_key.
-9. Write tools change a live tenant. mos_create_offer_draft and mos_create_invoice_draft send status "draft" only. Do not use them against production data during review unless you intend to create a draft. mos_update_contact overwrites fields.
-10. OAuth is off by default, which matches MOS today (the well-known OAuth URLs return HTML, not metadata). Set MOS_OAUTH_ENABLED=true to check protected-resource metadata and the WWW-Authenticate challenge. A POST /mcp without a key then returns 401.
-11. npm run validate checks plugin.json, .cursor-plugin/plugin.json, mcp.json, skills, and that every ${VAR} in mcp.json is declared.
+   Expect serverInfo.name "mos-systems", version "1.0.0".
+4. tools/list with the same headers and {"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}.
+   Expect 15 tools. Read tools have readOnlyHint true. mos_create_webhook and mos_chat are writes. mos_delete_webhook has destructiveHint true.
+5. tools/call mos_get_me without a key: the result has isError true and explains how to create a key. No data is returned.
+6. With a MOS API key (header Authorization: Bearer <key>; the test account needs the MOS.API module), call mos_get_me, mos_list_contacts {"limit":5}, mos_list_invoices {"status":1}, and mos_list_projects. Use a key with read scopes only for review.
+7. Do not call mos_create_webhook, mos_delete_webhook, or mos_chat against production data unless you intend to; mos_chat spends MOS.Answer credits.
+8. From source: npm ci && npm test && npm run build && npm run smoke && npm run validate. npm run compare:live compares the local tools/list and initialize with the live server.
 ```
-
-## Notes for the reviewer
-
-- Auth today is the caller's MOS API key. OAuth 2.1 metadata is implemented behind `MOS_OAUTH_ENABLED` because MOS does not publish an authorization server yet. The README lists what the MOS backend must add.
-- No endpoint paths for contacts, offers, invoices, projects, or tickets are published. They live in `src/endpoints.ts` and are labeled unverified. `mos_health` is the exception.
-- The server does not send invoices, record payments, or render a Swiss QR slip. Draft tools send `status: "draft"`.

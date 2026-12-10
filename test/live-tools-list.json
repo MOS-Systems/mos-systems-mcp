@@ -1,0 +1,508 @@
+{
+  "tools": [
+    {
+      "name": "mos_get_health",
+      "title": "MOS Health / Health-Probe",
+      "description": "Lesen / Read-only. GET /api/v1/public/health. Health-Probe der öffentlichen MOS-API. Kein besonderer Scope, die Live-Installation verlangt aber einen API-Key (ohne Key: HTTP 401). / Health probe of the public MOS API. No special scope, but the live installation still requires an API key (HTTP 401 without one).",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {}
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "title": "MOS Health / Health-Probe"
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "mos_get_me",
+      "title": "MOS Identität / Key identity",
+      "description": "Lesen / Read-only. GET /api/v1/public/me. Scope: read. Liefert die Identität des API-Keys, seine Scopes und gebuchte Module. / Returns the API key identity, its scopes, and booked modules.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {}
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "title": "MOS Identität / Key identity"
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "mos_get_openapi",
+      "title": "MOS OpenAPI",
+      "description": "Lesen / Read-only. GET /api/v1/public/openapi.json. OpenAPI-3.1-Dokument der freigegebenen Public-v1-Pfade. Kann gross sein. Die Live-URL verlangt einen API-Key. / OpenAPI 3.1 document of the released public v1 paths. Can be large. The live URL requires an API key.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {}
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "title": "MOS OpenAPI"
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "mos_list_contacts",
+      "title": "Kontakte auflisten / List contacts",
+      "description": "Lesen / Read-only. GET /api/v1/public/contacts. Scope: contacts:read. Optionale Query: q (Suche; welche Felder MOS durchsucht, ist im Portal nicht spezifiziert), limit, offset. Antwortform / Response shape: { data, meta: { total, limit, offset } }.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "q": {
+            "description": "Suchtext / Search text.",
+            "type": "string",
+            "maxLength": 200
+          },
+          "limit": {
+            "description": "Seitengrösse 1–100. Weglassen für den MOS-Standard. / Page size 1–100. Omit for the MOS default.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "offset": {
+            "description": "Versatz, 0-basiert. / Offset, 0-based.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "title": "Kontakte auflisten / List contacts"
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "mos_get_contact",
+      "title": "Kontakt lesen / Get contact",
+      "description": "Lesen / Read-only. GET /api/v1/public/contacts/{id}. Scope: contacts:read. Einzelner Kontakt. / A single contact.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              }
+            ],
+            "description": "Ressourcen-ID. Im Portal-Beispiel numerisch. / Resource id. Numeric in the portal example."
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "title": "Kontakt lesen / Get contact"
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "mos_list_invoices",
+      "title": "Rechnungen auflisten / List invoices",
+      "description": "Lesen / Read-only. GET /api/v1/public/invoices. Scope: invoices:read. status: 1=offen/open, 2=bezahlt/paid, 3=teilweise/partial, 4=storniert/cancelled. Dazu limit und offset. Antwortform / Response shape: { data, meta: { total, limit, offset } }. Dokumentiertes Beispielobjekt enthält id, number, status, status_label, total, currency.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "status": {
+            "description": "1 offen/open, 2 bezahlt/paid, 3 teilweise/partial, 4 storniert/cancelled.",
+            "anyOf": [
+              {
+                "type": "number",
+                "const": 1
+              },
+              {
+                "type": "number",
+                "const": 2
+              },
+              {
+                "type": "number",
+                "const": 3
+              },
+              {
+                "type": "number",
+                "const": 4
+              }
+            ]
+          },
+          "limit": {
+            "description": "Seitengrösse 1–100. Weglassen für den MOS-Standard. / Page size 1–100. Omit for the MOS default.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "offset": {
+            "description": "Versatz, 0-basiert. / Offset, 0-based.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "title": "Rechnungen auflisten / List invoices"
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "mos_get_invoice",
+      "title": "Rechnung lesen / Get invoice",
+      "description": "Lesen / Read-only. GET /api/v1/public/invoices/{id}. Scope: invoices:read. Einzelne Rechnung mit Positionen. / A single invoice with line items.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              }
+            ],
+            "description": "Ressourcen-ID. Im Portal-Beispiel numerisch. / Resource id. Numeric in the portal example."
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "title": "Rechnung lesen / Get invoice"
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "mos_list_projects",
+      "title": "Projekte auflisten / List projects",
+      "description": "Lesen / Read-only. GET /api/v1/public/projects. Scope: projects:read. status wird unverändert durchgereicht. Das Portal zeigt nur das Beispiel in_progress, keine geschlossene Liste. Dazu limit und offset. Antwortform / Response shape: { data, meta: { total, limit, offset } }.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "status": {
+            "description": "Beispiel / Example: in_progress. Weitere Werte werden durchgereicht. / Other values are forwarded.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "limit": {
+            "description": "Seitengrösse 1–100. Weglassen für den MOS-Standard. / Page size 1–100. Omit for the MOS default.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "offset": {
+            "description": "Versatz, 0-basiert. / Offset, 0-based.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "title": "Projekte auflisten / List projects"
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "mos_get_project",
+      "title": "Projekt lesen / Get project",
+      "description": "Lesen / Read-only. GET /api/v1/public/projects/{id}. Scope: projects:read. Einzelnes Projekt mit Aufgaben-Zusammenfassung. / A single project with a task summary.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              }
+            ],
+            "description": "Ressourcen-ID. Im Portal-Beispiel numerisch. / Resource id. Numeric in the portal example."
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "title": "Projekt lesen / Get project"
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "mos_list_webhooks",
+      "title": "Webhooks auflisten / List webhooks",
+      "description": "Lesen / Read-only. GET /api/v1/public/webhooks. Scope: webhooks:read. Webhook-Abonnements des Mandanten. / Webhook subscriptions for the tenant.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {}
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "title": "Webhooks auflisten / List webhooks"
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "mos_create_webhook",
+      "title": "Webhook anlegen / Create webhook (WRITE)",
+      "description": "SCHREIBEND / WRITE. POST /api/v1/public/webhooks. Scope: webhooks:write. Body: { url, events, secret? }. MOS signiert Zustellungen mit X-MOS-Signature: sha256=<hex> (HMAC-SHA256 über den Roh-Body, Schlüssel ist secret). Im Portal genannte Events: contact.created, contact.updated, contact.deleted, invoice.created, invoice.updated, invoice.paid, project.created, project.updated. Andere Event-Namen werden durchgereicht, falls MOS sie akzeptiert. / MOS signs deliveries with X-MOS-Signature: sha256=<hex> (HMAC-SHA256 of the raw body). Other event names are forwarded if MOS accepts them.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "HTTPS-Ziel-URL / HTTPS target URL."
+          },
+          "events": {
+            "minItems": 1,
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "description": "Event-Namen / Event names."
+          },
+          "secret": {
+            "description": "Optionales HMAC-Geheimnis. Wird nur an MOS weitergegeben, hier nicht gespeichert. / Optional HMAC secret. Forwarded to MOS only, not stored here.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        },
+        "required": [
+          "url",
+          "events"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "title": "Webhook anlegen / Create webhook (WRITE)"
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "mos_delete_webhook",
+      "title": "Webhook deaktivieren / Deactivate webhook (DELETE)",
+      "description": "LÖSCHEND / DESTRUCTIVE. DELETE /api/v1/public/webhooks/{id}. Scope: webhooks:write. Das Portal nennt die Operation «Webhook deaktivieren», nicht ausdrücklich ein hartes Löschen. Bestehende Zustellungen an diese URL enden. / The portal calls this deactivate, not necessarily a hard delete. Deliveries to this URL stop.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              }
+            ],
+            "description": "Ressourcen-ID. Im Portal-Beispiel numerisch. / Resource id. Numeric in the portal example."
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "title": "Webhook deaktivieren / Deactivate webhook (DELETE)"
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "mos_list_webhook_deliveries",
+      "title": "Webhook-Zustellungen / Webhook deliveries",
+      "description": "Lesen / Read-only. GET /api/v1/public/webhooks/{id}/deliveries. Scope: webhooks:read. Zustell-Protokoll der letzten Versuche. Optionales limit (Portal-Beispiel 50, hier höchstens 100). / Delivery log of recent attempts. Optional limit (portal example 50, capped at 100 here).",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              }
+            ],
+            "description": "Ressourcen-ID. Im Portal-Beispiel numerisch. / Resource id. Numeric in the portal example."
+          },
+          "limit": {
+            "description": "Seitengrösse 1–100. Weglassen für den MOS-Standard. / Page size 1–100. Omit for the MOS default.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "title": "Webhook-Zustellungen / Webhook deliveries"
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "mos_chat",
+      "title": "MOS.Answer Chat (WRITE, kostenpflichtig / metered)",
+      "description": "SCHREIBEND und kostenpflichtig / WRITE and metered. POST /api/v1/answer/chat. Scope: answer:chat. Body: { message }. Verbraucht MOS.Answer-Credits. Ohne Guthaben oder Paket antwortet MOS mit HTTP 402. Die Playground-Antwort enthält answer und optional meta.cost_credits; das vollständige Schema steht nicht in der öffentlichen Kurzliste. / Spends MOS.Answer credits. Without credit or a plan, MOS returns HTTP 402. The playground response includes answer and optionally meta.cost_credits.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 16000,
+            "description": "Frage an MOS.Answer / Question for MOS.Answer."
+          }
+        },
+        "required": [
+          "message"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "title": "MOS.Answer Chat (WRITE, kostenpflichtig / metered)"
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "mos_get_answer_billing",
+      "title": "MOS.Answer Guthaben / Answer credit",
+      "description": "Lesen / Read-only. GET /api/v1/answer/billing/status. Scope: billing:read. Guthaben-Status von MOS.Answer. / MOS.Answer credit status.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {}
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "title": "MOS.Answer Guthaben / Answer credit"
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    }
+  ]
+}

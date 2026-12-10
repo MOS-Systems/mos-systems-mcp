@@ -1,0 +1,23 @@
+---
+name: invoice-status
+description: >
+  Check MOS invoices and their payment status (open, paid, partial, cancelled).
+  Use when the user asks about Rechnungen, offene Posten, unpaid invoices, or whether a customer has paid.
+---
+
+# Invoice status
+
+Read-only. This plugin does not create, send, or book invoices and does not produce the Swiss QR slip. That happens in MOS.
+
+## Steps
+
+1. Call `mos_list_invoices`. Filter with `status` when the user names one: `1` open, `2` paid, `3` partial, `4` cancelled. Add `limit` and `offset` for paging.
+2. Show number, customer, total, currency, and status from the returned rows. The documented example object has `id`, `number`, `status`, `status_label`, `total`, `currency`.
+3. Call `mos_get_invoice` with the `id` for one invoice with its line items.
+4. Add up amounts only from returned values and say which currency they are in. Do not mix currencies.
+
+## Errors
+
+HTTP 401 means the key is missing or invalid. HTTP 402 means the module is not booked in MOS. HTTP 403 means the key lacks `invoices:read`.
+
+Deutsch: Nur lesen. Status 1 offen, 2 bezahlt, 3 teilweise, 4 storniert. Keine Rechnung anlegen, versenden oder verbuchen.

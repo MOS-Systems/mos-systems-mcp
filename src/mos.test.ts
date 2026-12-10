@@ -1,26 +1,53 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { createFetchHandler, CORS_HEADERS, extractCredentials } from "./app.js";
 import { loadConfig } from "./config.js";
-import { ENDPOINTS, PLATFORM_ROUTES } from "./endpoints.js";
-import { createFetchHandler } from "./app.js";
-import { MosClient } from "./mosClient.js";
-import { TOOL_NAMES } from "./tools.js";
+import { applyPath, MosClient } from "./mosClient.js";
+import { SERVER_VERSION } from "./server.js";
+import { SERVER_INSTRUCTIONS } from "./toolText.js";
+import { httpErrorText, MISSING_KEY_TEXT, TOOL_NAMES, TOOL_SPECS } from "./tools.js";
 
-const testEnv = {
-  MOS_TRANSPORT: "http",
-  MOS_API_BASE_URL: "http://127.0.0.1:9/api/v1/public",
-  MOS_PLATFORM_ORIGIN: "http://127.0.0.1:9",
-  MOS_OAUTH_AUTHORIZATION_SERVER: "http://127.0.0.1:9",
+/** Snapshot of tools/list from https://mcp.mos-systems.ch/mcp. */
+const LIVE = JSON.parse(readFileSync(new URL("../test/live-tools-list.json", import.meta.url), "utf8")) as {
+  tools: Array<Record<string, unknown> & { name: string }>;
 };
+
+const LIVE_401 =
+  "HTTP 401: Der MOS-API-Key fehlt oder ist ungültig. Neuen Schlüssel anlegen: https://mos-systems.ch/apps/developer (vorher MOS-PIN unter Persönliche Einstellungen → Sicherheit & Konto). HTTP 401: The MOS API key is missing or invalid. Create a new key at https://mos-systems.ch/apps/developer (set a MOS-PIN under Personal settings → Security & account first). MOS sagte / MOS said: invalid_api_key: Invalid API key format.";
+
+const LIVE_MISSING_KEY =
+  "Kein MOS-API-Key auf diesem Request. Senden Sie Authorization: Bearer mos_live_… oder den Header X-MOS-API-Key. Schlüssel anlegen: https://mos-systems.ch/apps/developer — zuerst einen MOS-PIN unter Persönliche Einstellungen → Sicherheit & Konto setzen. No MOS API key on this request. Send Authorization: Bearer mos_live_… or the X-MOS-API-Key header. Create a key at https://mos-systems.ch/apps/developer after setting a MOS-PIN under Personal settings → Security & account.";
+
+const testEnv = { MOS_TRANSPORT: "http", MOS_API_ORIGIN: "http://127.0.0.1:9" };
 
 function config(extra: Record<string, string> = {}) {
   return loadConfig({ ...testEnv, ...extra });
 }
 
 function jsonResponse(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "content-type": "application/json", ...headers },
-  });
+  return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
+}
+
+interface Captured {
+  url: string;
+  method: string;
+  headers: Headers;
+  body?: string;
+}
+
+function recordingFetch(reply: (call: Captured) => Response) {
+  const calls: Captured[] = [];
+  const impl = (async (input: URL | RequestInfo, init?: RequestInit) => {
+    const call: Captured = {
+      url: input.toString(),
+      method: init?.method ?? "GET",
+      headers: new Headers(init?.headers),
+      body: typeof init?.body === "string" ? init.body : undefined,
+    };
+    calls.push(call);
+    return reply(call);
+  }) as typeof fetch;
+  return { calls, impl };
 }
 
 async function rpc(
@@ -28,258 +55,253 @@ async function rpc(
   method: string,
   params: unknown,
   headers: Record<string, string> = {},
-  id = 1,
-): Promise<{ status: number; body: unknown; headers: Headers }> {
+): Promise<{ status: number; body: any; headers: Headers }> {
   const response = await handler(
     new Request("http://127.0.0.1/mcp", {
       method: "POST",
-      headers: {
-        "content-type": "application/json",
-        accept: "application/json, text/event-stream",
-        ...headers,
-      },
-      body: JSON.stringify({ jsonrpc: "2.0", id, method, params }),
+      headers: { "content-type": "application/json", accept: "application/json, text/event-stream", ...headers },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
     }),
   );
-  const body: unknown = await response.json();
-  return { status: response.status, body, headers: response.headers };
+  return { status: response.status, body: await response.json(), headers: response.headers };
 }
 
+const callTool = (handler: (request: Request) => Promise<Response>, name: string, args: unknown, headers = {}) =>
+  rpc(handler, "tools/call", { name, arguments: args }, headers);
+
 describe("configuration", () => {
-  it("rejects a non-https public base URL", () => {
-    expect(() => loadConfig({ MOS_API_BASE_URL: "http://mos-systems.ch/api/v1/public" })).toThrow(/https/);
+  it("defaults to the MOS origin and a 25 s timeout", () => {
+    const value = loadConfig({});
+    expect(value.apiOrigin).toBe("https://mos-systems.ch");
+    expect(value.requestTimeoutMs).toBe(25_000);
+    expect(value.port).toBe(8787);
   });
 
-  it("rejects an API key with a newline", () => {
-    expect(() => loadConfig({ ...testEnv, MOS_API_KEY: "abc\nBearer evil" })).toThrow(/newline/);
+  it("rejects a non-https origin, an origin with a path, and a key with a newline", () => {
+    expect(() => loadConfig({ MOS_API_ORIGIN: "http://mos-systems.ch" })).toThrow(/https/);
+    expect(() => loadConfig({ MOS_API_ORIGIN: "https://mos-systems.ch/api" })).toThrow(/without a path/);
+    expect(() => loadConfig({ MOS_API_KEY: "abc\nBearer evil" })).toThrow(/newline/);
   });
 });
 
-describe("endpoint table", () => {
-  it("marks only the platform routes as verified", () => {
-    expect(PLATFORM_ROUTES.health.verified).toBe(true);
-    expect(PLATFORM_ROUTES.status.verified).toBe(true);
-    for (const entry of Object.values(ENDPOINTS)) {
-      expect(entry.verified).toBe(false);
-      expect(entry.assumption.length).toBeGreaterThan(20);
-      expect(entry.rest.path.startsWith("/")).toBe(true);
-      expect(entry.session.path.startsWith("/")).toBe(true);
+describe("tools/list matches the live server", () => {
+  it("lists the same 15 tools in the same order", async () => {
+    const { body } = await rpc(createFetchHandler(config()), "tools/list", {});
+    const names = body.result.tools.map((tool: { name: string }) => tool.name);
+    expect(names).toEqual(LIVE.tools.map((tool) => tool.name));
+    expect(names).toHaveLength(15);
+    expect(TOOL_NAMES).toEqual(names);
+  });
+
+  it("serves identical titles, descriptions, schemas, annotations, and execution hints", async () => {
+    const { body } = await rpc(createFetchHandler(config()), "tools/list", {});
+    expect(body.result.tools).toEqual(LIVE.tools);
+  });
+
+  it("uses only the documented MOS paths", () => {
+    for (const spec of TOOL_SPECS) {
+      expect(spec.path).toMatch(/^\/api\/v1\/(public|answer)\//);
+      const description = LIVE.tools.find((tool) => tool.name === spec.name)?.description as string;
+      expect(description).toContain(`${spec.method} ${spec.path}`);
     }
   });
 
-  it("covers every published tool except health", () => {
-    const tools = new Set(Object.values(ENDPOINTS).map((entry) => entry.tool));
-    expect(tools).toEqual(new Set(TOOL_NAMES.filter((name) => name !== "mos_health")));
+  it("marks read, write, and destructive tools like the live server", () => {
+    const writes = TOOL_SPECS.filter((spec) => !spec.annotations.readOnlyHint).map((spec) => spec.name);
+    expect(writes.sort()).toEqual(["mos_chat", "mos_create_webhook", "mos_delete_webhook"]);
+    const destructive = TOOL_SPECS.filter((spec) => spec.annotations.destructiveHint).map((spec) => spec.name);
+    expect(destructive).toEqual(["mos_delete_webhook"]);
   });
 });
 
-describe("MOS client", () => {
-  it("joins the public base, encodes ids, and does not follow redirects", async () => {
-    const seen: Array<{ url: string; init: RequestInit }> = [];
-    const fetchImpl: typeof fetch = async (input, init) => {
-      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
-      seen.push({ url, init: init ?? {} });
-      return new Response(null, { status: 302, headers: { location: "https://evil.example/steal" } });
-    };
-    const client = new MosClient(config(), fetchImpl);
-    await expect(
-      client.call({
-        route: { method: "GET", path: "/contacts/:id" },
-        params: { id: "a/b .." },
-        credentials: { apiKey: "secret-key-value", forward: "authorization" },
-      }),
-    ).rejects.toThrow(/Invalid id/);
-    expect(seen).toHaveLength(0);
-
-    await expect(
-      client.call({
-        route: { method: "GET", path: "/contacts/:id" },
-        params: { id: "contact 1" },
-        credentials: { apiKey: "secret-key-value", forward: "x-mos-api-key" },
-      }),
-    ).rejects.toThrow(/Redirects are not followed/);
-    expect(seen[0]?.url).toBe("http://127.0.0.1:9/api/v1/public/contacts/contact%201");
-    const headers = new Headers(seen[0]?.init.headers);
-    expect(headers.get("x-mos-api-key")).toBe("secret-key-value");
-    expect(headers.get("authorization")).toBeNull();
-  });
-
-  it("refuses a base URL that would escape the configured origin", async () => {
-    const client = new MosClient(config(), fetch);
-    expect(() => client.buildUrl("/contacts", {}, {})).not.toThrow();
-    const url = client.buildUrl("/contacts", {}, { q: "Müller", limit: 2 });
-    expect(url.origin).toBe("http://127.0.0.1:9");
-    expect(url.pathname).toBe("/api/v1/public/contacts");
-    expect(url.searchParams.get("q")).toBe("Müller");
-  });
-});
-
-describe("MCP HTTP", () => {
-  it("answers initialize and tools/list", async () => {
-    const handler = createFetchHandler(config(), {
-      fetch: async () => jsonResponse({ status: "ok" }),
-    });
-    const init = await rpc(handler, "initialize", {
+describe("HTTP surface", () => {
+  it("answers initialize like the live server", async () => {
+    const { status, body, headers } = await rpc(createFetchHandler(config()), "initialize", {
       protocolVersion: "2025-03-26",
       capabilities: {},
       clientInfo: { name: "test", version: "0" },
     });
-    expect(init.status).toBe(200);
-    const initBody = init.body as { result: { serverInfo: { name: string }; protocolVersion: string } };
-    expect(initBody.result.serverInfo.name).toBe("mos-systems");
-    expect(initBody.result.protocolVersion).toBeTruthy();
+    expect(status).toBe(200);
+    expect(headers.get("content-type")).toContain("application/json");
+    expect(body.result.serverInfo).toEqual({
+      name: "mos-systems",
+      version: "1.0.0",
+      title: "MOS Systems",
+      websiteUrl: "https://mos-systems.ch",
+    });
+    expect(body.result.capabilities).toEqual({ tools: { listChanged: true } });
+    expect(body.result.instructions).toBe(SERVER_INSTRUCTIONS);
+    expect(SERVER_VERSION).toBe("1.0.0");
+  });
 
-    const listed = await rpc(handler, "tools/list", {});
-    const tools = (listed.body as { result: { tools: Array<{ name: string; description: string; annotations?: { readOnlyHint?: boolean; destructiveHint?: boolean } }> } }).result.tools;
-    expect(tools.map((tool) => tool.name).sort()).toEqual([...TOOL_NAMES].sort());
-    for (const tool of tools) {
-      expect(tool.description).toMatch(/EN:/);
-      expect(tool.description).toMatch(/DE:/);
+  it("serves /health, 404 elsewhere (also /healthz), and the live CORS headers", async () => {
+    const handler = createFetchHandler(config());
+    const health = await handler(new Request("http://127.0.0.1/health"));
+    expect(health.status).toBe(200);
+    expect(health.headers.get("cache-control")).toBe("no-store");
+    expect(await health.json()).toEqual({
+      ok: true,
+      service: "mos-systems",
+      version: "1.0.0",
+      transport: "streamable-http",
+      mcp: "/mcp",
+    });
+    for (const [key, value] of Object.entries(CORS_HEADERS)) expect(health.headers.get(key)).toBe(value);
+
+    for (const path of ["/healthz", "/", "/.well-known/oauth-protected-resource"]) {
+      const response = await handler(new Request(`http://127.0.0.1${path}`));
+      expect(response.status).toBe(404);
+      expect(await response.json()).toEqual({
+        error: "not_found",
+        message: "MOS Systems MCP. Use GET /health and POST /mcp (Streamable HTTP).",
+      });
     }
-    const update = tools.find((tool) => tool.name === "mos_update_contact");
-    const search = tools.find((tool) => tool.name === "mos_search_contacts");
-    const draft = tools.find((tool) => tool.name === "mos_create_invoice_draft");
-    expect(search?.annotations?.readOnlyHint).toBe(true);
-    expect(update?.annotations?.readOnlyHint).toBe(false);
-    expect(update?.annotations?.destructiveHint).toBe(true);
-    expect(draft?.annotations?.destructiveHint).toBe(false);
+
+    const options = await handler(new Request("http://127.0.0.1/mcp", { method: "OPTIONS" }));
+    expect(options.status).toBe(204);
   });
 
-  it("forwards the caller key and returns MOS JSON", async () => {
-    const seen: Array<{ url: string; authorization: string | null; mosKey: string | null; body: string | null }> = [];
-    const handler = createFetchHandler(config(), {
-      fetch: async (input, init) => {
-        const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
-        const headers = new Headers(init?.headers);
-        seen.push({
-          url,
-          authorization: headers.get("authorization"),
-          mosKey: headers.get("x-mos-api-key"),
-          body: typeof init?.body === "string" ? init.body : null,
-        });
-        return jsonResponse({ data: [{ id: "c1", echo: "live-key-9999" }] }, 200, {
-          "x-ratelimit-limit": "100",
-          "x-ratelimit-remaining": "99",
-        });
-      },
-    });
-    const response = await rpc(
-      handler,
-      "tools/call",
-      { name: "mos_search_contacts", arguments: { q: "Muster", limit: 5 } },
-      { authorization: "Bearer live-key-9999" },
+  it("rejects a client that does not accept text/event-stream", async () => {
+    const response = await createFetchHandler(config())(new Request("http://127.0.0.1/mcp"));
+    expect(response.status).toBe(406);
+  });
+});
+
+describe("tool calls without or with an invalid key", () => {
+  it("returns the live missing-key text and calls nothing", async () => {
+    const { calls, impl } = recordingFetch(() => jsonResponse({}));
+    const handler = createFetchHandler(config(), { fetch: impl });
+    for (const name of ["mos_get_health", "mos_get_me", "mos_list_contacts"]) {
+      const { body } = await callTool(handler, name, {});
+      expect(body.result.isError).toBe(true);
+      expect(body.result.content[0].text).toBe(LIVE_MISSING_KEY);
+    }
+    expect(MISSING_KEY_TEXT).toBe(LIVE_MISSING_KEY);
+    expect(calls).toHaveLength(0);
+  });
+
+  it("forwards an invalid key and returns the live 401 text", async () => {
+    const { calls, impl } = recordingFetch(() =>
+      jsonResponse({ error: "invalid_api_key", message: "Invalid API key format." }, 401),
     );
-    const text = JSON.stringify(response.body);
-    expect(response.status).toBe(200);
-    expect(text).not.toContain("live-key-9999");
-    expect(text).toContain("[redacted]");
-    expect(text).toContain("Muster");
-    expect(seen[0]?.url).toBe("http://127.0.0.1:9/api/v1/public/contacts?q=Muster&limit=5");
-    expect(seen[0]?.authorization).toBe("Bearer live-key-9999");
-    expect(seen[0]?.mosKey).toBeNull();
+    const handler = createFetchHandler(config(), { fetch: impl });
+    const { body } = await callTool(handler, "mos_get_me", {}, { authorization: "Bearer mos_live_invalid" });
+    expect(body.result).toEqual({ content: [{ type: "text", text: LIVE_401 }], isError: true });
+    expect(calls[0]?.url).toBe("http://127.0.0.1:9/api/v1/public/me");
+    expect(calls[0]?.headers.get("authorization")).toBe("Bearer mos_live_invalid");
+    expect(calls[0]?.headers.get("x-mos-api-key")).toBeNull();
   });
 
-  it("sends a draft invoice without calling a send route", async () => {
-    let body = "";
-    let url = "";
-    const handler = createFetchHandler(config({ MOS_ENDPOINT_PROFILE: "session", MOS_API_BASE_URL: "http://127.0.0.1:9/api" }), {
-      fetch: async (input, init) => {
-        url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
-        body = typeof init?.body === "string" ? init.body : "";
-        return jsonResponse({ id: "draft-1", status: "draft" });
-      },
-    });
-    const response = await rpc(
-      handler,
-      "tools/call",
-      {
-        name: "mos_create_invoice_draft",
-        arguments: {
-          title: "Wartung",
-          client_id: "42",
-          lines: [{ description: "Stunde", quantity: 2, unit_price: 150, tax_rate: 8.1 }],
-        },
-      },
-      { "x-mos-api-key": "mos-test-key-123456" },
+  it("forwards X-MOS-API-Key as X-MOS-API-Key", async () => {
+    const { calls, impl } = recordingFetch(() => jsonResponse({ data: [], meta: { total: 0, limit: 5, offset: 0 } }));
+    const handler = createFetchHandler(config(), { fetch: impl });
+    await callTool(handler, "mos_list_contacts", { q: "Muster", limit: 5 }, { "x-mos-api-key": "mos_live_test" });
+    expect(calls[0]?.url).toBe("http://127.0.0.1:9/api/v1/public/contacts?q=Muster&limit=5");
+    expect(calls[0]?.headers.get("x-mos-api-key")).toBe("mos_live_test");
+    expect(calls[0]?.headers.get("authorization")).toBeNull();
+  });
+
+  it("validates arguments like the live server", async () => {
+    const handler = createFetchHandler(config());
+    const { body } = await callTool(handler, "mos_get_contact", {});
+    expect(body.result.isError).toBe(true);
+    expect(body.result.content[0].text).toBe(
+      "MCP error -32602: Input validation error: Invalid arguments for tool mos_get_contact: Invalid input at id",
     );
-    expect(response.status).toBe(200);
-    expect(url).toBe("http://127.0.0.1:9/api/invoice_create");
-    expect(JSON.parse(body)).toEqual({
-      status: "draft",
-      title: "Wartung",
-      client_id: "42",
-      currency: "CHF",
-      lines: [{ description: "Stunde", quantity: 2, unit_price: 150, tax_rate: 8.1 }],
-    });
-    expect(JSON.stringify(response.body)).not.toContain("mos-test-key-123456");
+    const unknown = await callTool(handler, "nope", {});
+    expect(unknown.body.result.content[0].text).toBe("MCP error -32602: Tool nope not found");
+  });
+});
+
+describe("routing with a key", () => {
+  const key = { authorization: "Bearer mos_live_test" };
+
+  it("maps every tool to its method, path, query, and body", async () => {
+    const { calls, impl } = recordingFetch(() => jsonResponse({ ok: true }));
+    const handler = createFetchHandler(config(), { fetch: impl });
+    const cases: Array<[string, Record<string, unknown>, string, string, unknown?]> = [
+      ["mos_get_health", {}, "GET", "/api/v1/public/health"],
+      ["mos_get_openapi", {}, "GET", "/api/v1/public/openapi.json"],
+      ["mos_get_contact", { id: 7 }, "GET", "/api/v1/public/contacts/7"],
+      ["mos_list_invoices", { status: 1, limit: 10, offset: 20 }, "GET", "/api/v1/public/invoices?status=1&limit=10&offset=20"],
+      ["mos_get_invoice", { id: "42" }, "GET", "/api/v1/public/invoices/42"],
+      ["mos_list_projects", { status: "in_progress" }, "GET", "/api/v1/public/projects?status=in_progress"],
+      ["mos_get_project", { id: 3 }, "GET", "/api/v1/public/projects/3"],
+      ["mos_list_webhooks", {}, "GET", "/api/v1/public/webhooks"],
+      [
+        "mos_create_webhook",
+        { url: "https://example.ch/hook", events: ["invoice.paid"] },
+        "POST",
+        "/api/v1/public/webhooks",
+        { url: "https://example.ch/hook", events: ["invoice.paid"] },
+      ],
+      ["mos_delete_webhook", { id: 5 }, "DELETE", "/api/v1/public/webhooks/5"],
+      ["mos_list_webhook_deliveries", { id: 5, limit: 50 }, "GET", "/api/v1/public/webhooks/5/deliveries?limit=50"],
+      ["mos_chat", { message: "Offene Rechnungen?" }, "POST", "/api/v1/answer/chat", { message: "Offene Rechnungen?" }],
+      ["mos_get_answer_billing", {}, "GET", "/api/v1/answer/billing/status"],
+    ];
+    for (const [name, args, method, path, body] of cases) {
+      const before = calls.length;
+      const result = await callTool(handler, name, args, key);
+      expect(result.body.result.isError, name).toBeUndefined();
+      const call = calls[before];
+      expect(call?.method, name).toBe(method);
+      expect(call?.url, name).toBe(`http://127.0.0.1:9${path}`);
+      if (body !== undefined) expect(JSON.parse(call?.body ?? "null"), name).toEqual(body);
+    }
   });
 
-  it("returns a tool error when the key is missing and does not call MOS", async () => {
-    let called = false;
-    const handler = createFetchHandler(config(), {
-      fetch: async () => {
-        called = true;
-        return jsonResponse({});
-      },
-    });
-    const response = await rpc(handler, "tools/call", {
-      name: "mos_list_projects",
-      arguments: {},
-    });
-    expect(called).toBe(false);
-    const text = JSON.stringify(response.body);
-    expect(text).toContain("No MOS API key");
-    expect(text).toContain("isError");
+  it("encodes ids so they cannot leave the resource path", () => {
+    expect(applyPath("/api/v1/public/contacts/{id}", { id: "../x" })).toBe("/api/v1/public/contacts/..%2Fx");
   });
 
-  it("calls the verified health routes with no key", async () => {
-    const urls: string[] = [];
-    const handler = createFetchHandler(config(), {
-      fetch: async (input, init) => {
-        urls.push(typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url);
-        const headers = new Headers(init?.headers);
-        expect(headers.get("authorization")).toBeNull();
-        return jsonResponse({ status: "ok", service: "mos-core" });
-      },
-    });
-    const response = await rpc(handler, "tools/call", { name: "mos_health", arguments: {} });
-    expect(urls.sort()).toEqual([
-      "http://127.0.0.1:9/api/health",
-      "http://127.0.0.1:9/api/status",
-    ]);
-    const result = response.body as { result: { content: Array<{ text: string }> } };
-    expect(result.result.content[0]?.text).toContain('"verified": true');
+  it("returns MOS JSON unchanged on success and never echoes the key", async () => {
+    const { impl } = recordingFetch(() => jsonResponse({ data: [{ id: 1, token: "mos_live_test" }] }));
+    const handler = createFetchHandler(config(), { fetch: impl });
+    const { body } = await callTool(handler, "mos_list_contacts", {}, key);
+    const text = body.result.content[0].text as string;
+    expect(text).toContain('"id": 1');
+    expect(text).not.toContain("mos_live_test");
   });
 
-  it("hides OAuth metadata until the flag is on, then challenges", async () => {
-    const off = createFetchHandler(config());
-    const hidden = await off(new Request("http://127.0.0.1/.well-known/oauth-protected-resource"));
-    expect(hidden.status).toBe(404);
-
-    const on = createFetchHandler(config({ MOS_OAUTH_ENABLED: "true", MOS_OAUTH_RESOURCE: "http://127.0.0.1/mcp" }));
-    const metadata = await on(new Request("http://mcp.example/.well-known/oauth-protected-resource/mcp"));
-    expect(metadata.status).toBe(200);
-    const document = (await metadata.json()) as { resource: string; authorization_servers: string[] };
-    expect(document.resource).toBe("http://127.0.0.1/mcp");
-    expect(document.authorization_servers).toEqual(["http://127.0.0.1:9"]);
-
-    const denied = await on(new Request("http://127.0.0.1/mcp", { method: "POST", body: "{}" }));
-    expect(denied.status).toBe(401);
-    expect(denied.headers.get("www-authenticate")).toContain(
-      'resource_metadata="http://127.0.0.1/.well-known/oauth-protected-resource/mcp"',
+  it("explains 402, 403, 404, and 429 in German and English", () => {
+    expect(httpErrorText({ ok: false, status: 402, body: null })).toMatch(/^HTTP 402: .*nicht gebucht.*not booked/);
+    expect(httpErrorText({ ok: false, status: 403, body: null })).toMatch(/Scope.*scope/);
+    expect(httpErrorText({ ok: false, status: 404, body: { error: "not_found" } })).toBe(
+      "HTTP 404: Diese ID wurde nicht gefunden. HTTP 404: That id was not found. MOS sagte / MOS said: not_found",
     );
+    expect(httpErrorText({ ok: false, status: 429, body: null, retryAfter: "30" })).toMatch(/Retry-After: 30\.$/);
+  });
 
-    const allowed = await on(
-      new Request("http://127.0.0.1/mcp", {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          accept: "application/json, text/event-stream",
-          authorization: "Bearer oauth-access-token",
-        },
-        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }),
-      }),
-    );
-    expect(allowed.status).toBe(200);
+  it("does not follow redirects", async () => {
+    const { impl } = recordingFetch(() => new Response(null, { status: 302, headers: { location: "https://evil.test" } }));
+    const handler = createFetchHandler(config(), { fetch: impl });
+    const { body } = await callTool(handler, "mos_get_me", {}, key);
+    expect(body.result.isError).toBe(true);
+    expect(body.result.content[0].text).toMatch(/redirect/i);
+  });
+
+  it("uses MOS_API_KEY only for stdio unless HTTP is allowed explicitly", async () => {
+    const { calls, impl } = recordingFetch(() => jsonResponse({}));
+    const http = createFetchHandler(config({ MOS_API_KEY: "mos_live_env" }), { fetch: impl });
+    const { body } = await callTool(http, "mos_get_me", {});
+    expect(body.result.content[0].text).toBe(LIVE_MISSING_KEY);
+    const allowed = createFetchHandler(config({ MOS_API_KEY: "mos_live_env", MOS_ALLOW_ENV_API_KEY_ON_HTTP: "true" }), {
+      fetch: impl,
+    });
+    await callTool(allowed, "mos_get_me", {});
+    expect(calls[0]?.headers.get("authorization")).toBe("Bearer mos_live_env");
+  });
+
+  it("prefers X-MOS-API-Key over Authorization", () => {
+    const request = new Request("http://127.0.0.1/mcp", {
+      headers: { authorization: "Bearer a", "x-mos-api-key": "b" },
+    });
+    expect(extractCredentials(request)).toEqual({ apiKey: "b", forward: "x-mos-api-key" });
+  });
+
+  it("refuses an origin outside MOS", () => {
+    const client = new MosClient(config());
+    expect(() => client.buildUrl("https://evil.test/api/v1/public/me", {}, {})).toThrow();
   });
 });

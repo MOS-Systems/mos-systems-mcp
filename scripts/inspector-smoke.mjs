@@ -23,7 +23,7 @@ async function waitForHealth(child) {
   while (Date.now() < deadline) {
     if (child.exitCode !== null) throw new Error(`server exited ${child.exitCode}: ${last}`);
     try {
-      const response = await fetch(`${base}/healthz`);
+      const response = await fetch(`${base}/health`);
       if (response.ok) return;
       last = `status ${response.status}`;
     } catch (error) {
@@ -31,16 +31,16 @@ async function waitForHealth(child) {
     }
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
-  throw new Error(`healthz timeout: ${last}`);
+  throw new Error(`health timeout: ${last}`);
 }
 
 async function listTools(transport) {
-  const client = new Client({ name: "mos-smoke", version: "0.1.0" });
+  const client = new Client({ name: "mos-smoke", version: "1.0.0" });
   await client.connect(transport);
   try {
     const listed = await client.listTools();
     const names = listed.tools.map((tool) => tool.name).sort();
-    if (!names.includes("mos_health") || !names.includes("mos_search_contacts") || names.length < 17) {
+    if (!names.includes("mos_get_health") || !names.includes("mos_list_contacts") || names.length !== 15) {
       throw new Error(`unexpected tools: ${names.join(", ")}`);
     }
     return names;
@@ -55,8 +55,7 @@ async function httpSmoke() {
       MOS_TRANSPORT: "http",
       HOST: "127.0.0.1",
       PORT: String(port),
-      MOS_OAUTH_ENABLED: "false",
-      MOS_API_BASE_URL: "https://mos-systems.ch/api/v1/public",
+      MOS_API_ORIGIN: "https://mos-systems.ch",
     }),
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -79,12 +78,12 @@ async function httpSmoke() {
         params: {
           protocolVersion: "2025-03-26",
           capabilities: {},
-          clientInfo: { name: "mos-smoke", version: "0.1.0" },
+          clientInfo: { name: "mos-smoke", version: "1.0.0" },
         },
       }),
     });
     const initBody = await init.json();
-    if (initBody.result?.serverInfo?.name !== "mos-systems") {
+    if (initBody.result?.serverInfo?.name !== "mos-systems" || initBody.result?.serverInfo?.version !== "1.0.0") {
       throw new Error(`initialize failed: ${JSON.stringify(initBody)}`);
     }
     const names = await listTools(new StreamableHTTPClientTransport(new URL(`${base}/mcp`)));
@@ -101,7 +100,7 @@ async function stdioSmoke() {
   const transport = new StdioClientTransport({
     command: process.execPath,
     args: ["dist/index.js"],
-    env: childEnv({ MOS_TRANSPORT: "stdio", MOS_OAUTH_ENABLED: "false" }),
+    env: childEnv({ MOS_TRANSPORT: "stdio" }),
     stderr: "pipe",
   });
   const names = await listTools(transport);
@@ -123,7 +122,7 @@ async function inspectorCli() {
     out += chunk.toString();
   });
   const [code] = await once(child, "exit");
-  if (code !== 0 || !out.includes("mos_health")) {
+  if (code !== 0 || !out.includes("mos_get_health")) {
     throw new Error(`inspector CLI failed (${code}): ${out.slice(0, 2000)}`);
   }
   console.log("inspector CLI tools/list ok");

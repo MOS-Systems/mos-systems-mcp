@@ -1,0 +1,74 @@
+#!/usr/bin/env node
+// Compare tools/list and initialize of the local build with the saved live snapshot
+// (test/live-tools-list.json) or, with --live, with https://mcp.mos-systems.ch/mcp.
+// Read-only: only initialize and tools/list are sent, never a key.
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { loadConfig } from "../dist/config.js";
+import { createFetchHandler } from "../dist/app.js";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const live = process.argv.includes("--live");
+const headers = { "content-type": "application/json", accept: "application/json, text/event-stream" };
+
+async function rpc(fetcher, method, id) {
+  const params =
+    method === "initialize"
+      ? { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "compare-live", version: "0" } }
+      : {};
+  const response = await fetcher(
+    new Request("http://local.test/mcp", { method: "POST", headers, body: JSON.stringify({ jsonrpc: "2.0", id, method, params }) }),
+  );
+  return (await response.json()).result;
+}
+
+const localFetch = createFetchHandler(loadConfig({ MOS_TRANSPORT: "http" }));
+const remoteFetch = (request) =>
+  fetch("https://mcp.mos-systems.ch/mcp", { method: "POST", headers, body: request.body, duplex: "half" });
+
+const localTools = (await rpc(localFetch, "tools/list", 2)).tools;
+const localInit = await rpc(localFetch, "initialize", 1);
+const refTools = live
+  ? (await rpc(remoteFetch, "tools/list", 2)).tools
+  : JSON.parse(readFileSync(join(root, "test/live-tools-list.json"), "utf8")).tools;
+
+function canon(value) {
+  if (Array.isArray(value)) return value.map(canon);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.keys(value).sort().map((key) => [key, canon(value[key])]));
+  }
+  return value;
+}
+
+function diff(a, b, path, out) {
+  if (JSON.stringify(canon(a)) === JSON.stringify(canon(b))) return;
+  if (a && b && typeof a === "object" && typeof b === "object" && !Array.isArray(a) && !Array.isArray(b)) {
+    for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) diff(a[key], b[key], `${path}.${key}`, out);
+    return;
+  }
+  out.push(`${path}: local=${JSON.stringify(a)} reference=${JSON.stringify(b)}`);
+}
+
+const differences = [];
+const localNames = localTools.map((tool) => tool.name);
+const refNames = refTools.map((tool) => tool.name);
+if (JSON.stringify(localNames) !== JSON.stringify(refNames)) {
+  differences.push(`order/names: local=${localNames.join(",")} reference=${refNames.join(",")}`);
+}
+const byName = new Map(localTools.map((tool) => [tool.name, tool]));
+for (const ref of refTools) diff(byName.get(ref.name), ref, ref.name, differences);
+
+if (live) {
+  const remoteInit = await rpc(remoteFetch, "initialize", 1);
+  diff(localInit, remoteInit, "initialize", differences);
+}
+
+console.log(`reference: ${live ? "https://mcp.mos-systems.ch/mcp" : "test/live-tools-list.json"}`);
+console.log(`tools: local ${localTools.length}, reference ${refTools.length}`);
+if (differences.length) {
+  console.log(`differences (${differences.length}):`);
+  for (const line of differences) console.log(`- ${line}`);
+  process.exit(1);
+}
+console.log("tools/list identical" + (live ? ", initialize identical" : ""));
