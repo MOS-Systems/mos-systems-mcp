@@ -26,6 +26,8 @@ export interface ServerConfig {
    * Off by default: MOS does not serve that endpoint yet, so every call would only end in HTTP 404.
    */
   liveMap: boolean;
+  /** Largest request body the Node server reads, in bytes. Larger bodies get HTTP 413. */
+  maxRequestBytes: number;
 }
 
 export class ConfigError extends Error {
@@ -54,6 +56,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     maxResponseBytes: parseInteger(env.MOS_MAX_RESPONSE_BYTES, 5_000_000, 1, 100_000_000),
     jsonResponse: env.MOS_MCP_JSON_RESPONSE === undefined ? true : parseBool(env.MOS_MCP_JSON_RESPONSE),
     liveMap: parseBool(env.MOS_LIVE_MAP),
+    maxRequestBytes: parseInteger(env.MOS_MAX_REQUEST_BYTES, 1_000_000, 1_024, 50_000_000),
   };
 }
 
