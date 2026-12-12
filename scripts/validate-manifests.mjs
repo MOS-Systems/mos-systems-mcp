@@ -15,6 +15,17 @@ function fail(message) {
 
 const namePattern = /^(?!.*(?:--|\.\.))[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/;
 
+// Public contact of the company. Every email address in the public manifests and
+// submission texts must be this one, never a personal address.
+const CONTACT = "support@mos-systems.ch";
+const emailPattern = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+for (const path of ["package.json", "plugin.json", ".cursor-plugin/plugin.json", "server.json", "SUBMISSION.md", "README.md"]) {
+  const text = readFileSync(join(root, path), "utf8");
+  for (const match of text.matchAll(emailPattern)) {
+    if (match[0] !== CONTACT) fail(`${path} contains the address ${match[0]}; use ${CONTACT}`);
+  }
+}
+
 const agent = readJson("plugin.json");
 if (agent.$schema !== "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json") {
   fail("plugin.json $schema");
@@ -65,7 +76,7 @@ const submission = readFileSync(join(root, "SUBMISSION.md"), "utf8");
 for (const phrase of [
   "MOS Systems GmbH",
   "mos-systems",
-  "martin@musaj.com",
+  "support@mos-systems.ch",
   "https://mos-systems.ch",
   "https://mos-systems.ch/icon.png",
   "Grok Bot and Cursor",

@@ -4,7 +4,7 @@
   "description": "Connect Grok and Cursor to MOS Systems, the Swiss business platform for SMEs. Look up customers, invoices and projects, manage webhooks and ask MOS.Answer in plain language.",
   "author": {
     "name": "MOS Systems GmbH",
-    "email": "martin@musaj.com"
+    "email": "support@mos-systems.ch"
   },
   "homepage": "https://mos-systems.ch",
   "license": "MIT",
