@@ -305,6 +305,19 @@ describe("routing with a key", () => {
 
   it("encodes ids so they cannot leave the resource path", () => {
     expect(applyPath("/api/v1/public/contacts/{id}", { id: "../x" })).toBe("/api/v1/public/contacts/..%2Fx");
+    expect(() => applyPath("/api/v1/public/webhooks/{id}/deliveries", { id: ".." })).toThrow(/Invalid id/);
+    expect(() => applyPath("/api/v1/public/webhooks/{id}", { id: "." })).toThrow(/Invalid id/);
+  });
+
+  it("does not call MOS for the ids . and ..", async () => {
+    const { calls, impl } = recordingFetch(() => jsonResponse({}));
+    const handler = createFetchHandler(config(), { fetch: impl });
+    for (const [name, id] of [["mos_delete_webhook", ".."], ["mos_list_webhook_deliveries", "."]] as const) {
+      const { body } = await callTool(handler, name, { id }, { authorization: "Bearer mos_live_test" });
+      expect(body.result.isError, name).toBe(true);
+      expect(body.result.content[0].text, name).toBe("Invalid id.");
+    }
+    expect(calls).toHaveLength(0);
   });
 
   it("returns MOS JSON unchanged on success and never echoes the key", async () => {
