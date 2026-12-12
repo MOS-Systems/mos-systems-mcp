@@ -91,6 +91,7 @@ describe("configuration", () => {
     expect(value.apiOrigin).toBe("https://mos-systems.ch");
     expect(value.requestTimeoutMs).toBe(25_000);
     expect(value.port).toBe(8787);
+    expect(value.liveMap).toBe(false);
   });
 
   it("rejects a non-https origin, an origin with a path, and a key with a newline", () => {

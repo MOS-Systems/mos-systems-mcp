@@ -112,8 +112,8 @@ export function registerPrompts(server: McpServer): void {
         [
           `Finde in MOS, wo «${begriff}» liegt und ob dafür ein Modul gebucht ist.`,
           "Freigabe: lesen. «Aktivieren» und «Holen» im Store buchen kostenpflichtig und brauchen ein ausdrückliches Ja zu Modul und Preis.",
-          `mos_where_is mit «${begriff}» aufrufen und Modul, Menü, Adresse, Werkzeug und Gebucht-Status aus dem Ergebnis nennen.`,
-          "Steht dort «unbekannt», weil die Live-Karte fehlt: das sagen. mos_get_me zeigt die Module des Schlüssels, Preise nur vom Bildschirm im Store ablesen.",
+          `mos_where_is mit «${begriff}» aufrufen und Modul, Menü, Adresse und Werkzeug aus dem Ergebnis nennen.`,
+          "Ob das Modul gebucht ist, zeigt mos_get_me (Module des Schlüssels); mos_where_is sagt dazu «unbekannt». Preise nur vom Bildschirm im Store ablesen.",
           "HTTP 402 nicht durch Buchen beheben.",
           RULES,
         ].join("\n"),

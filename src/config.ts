@@ -21,6 +21,11 @@ export interface ServerConfig {
   maxResponseBytes: number;
   /** JSON responses instead of an SSE stream for POST /mcp. */
   jsonResponse: boolean;
+  /**
+   * Ask MOS for the live map (GET /api/v1/public/ai/map) in mos_where_is and mos://map.
+   * Off by default: MOS does not serve that endpoint yet, so every call would only end in HTTP 404.
+   */
+  liveMap: boolean;
 }
 
 export class ConfigError extends Error {
@@ -48,6 +53,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     requestTimeoutMs: parseInteger(env.MOS_FETCH_TIMEOUT_MS, 25_000, 1, 600_000),
     maxResponseBytes: parseInteger(env.MOS_MAX_RESPONSE_BYTES, 5_000_000, 1, 100_000_000),
     jsonResponse: env.MOS_MCP_JSON_RESPONSE === undefined ? true : parseBool(env.MOS_MCP_JSON_RESPONSE),
+    liveMap: parseBool(env.MOS_LIVE_MAP),
   };
 }
 

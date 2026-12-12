@@ -64,7 +64,7 @@ export function sourceNote(loaded: LoadedMap): string {
   if (loaded.source === "live") {
     return `Quelle: Live-Karte GET ${MAP_PATH} (Mandant des Schlüssels).`;
   }
-  return `Quelle: gebündelte Karte. Die Live-Karte GET ${MAP_PATH} war nicht verfügbar (${loaded.reason}). Ob ein Modul gebucht ist, lässt sich so nicht sagen.`;
+  return `Quelle: gebündelte Karte (${loaded.reason}). Ob ein Modul gebucht ist, zeigt mos_get_me.`;
 }
 
 export function isMapDocument(body: unknown): body is Record<string, unknown> {
@@ -88,12 +88,20 @@ export function normalizeMap(body: unknown, forceUnbooked: boolean): MapEntry[] 
   return entries;
 }
 
-export async function loadMap(client: MosClient, credentials: CallerCredentials | undefined): Promise<LoadedMap> {
+/** Why the bundled map is used when the live map is switched off (MOS_LIVE_MAP). */
+export const LIVE_MAP_OFF = "MOS bietet noch keine Live-Karte an";
+
+export async function loadMap(
+  client: MosClient,
+  credentials: CallerCredentials | undefined,
+  live: boolean,
+): Promise<LoadedMap> {
   const fallback = staticMap();
+  if (!live) return { ...fallback, reason: LIVE_MAP_OFF };
   if (!credentials?.apiKey) return { ...fallback, reason: "kein API-Schlüssel" };
   try {
     const response = await client.call({ method: "GET", path: MAP_PATH, credentials });
-    if (!response.ok) return { ...fallback, reason: `HTTP ${response.status}` };
+    if (!response.ok) return { ...fallback, reason: `Live-Karte GET ${MAP_PATH}: HTTP ${response.status}` };
     if (!isMapDocument(response.body)) return { ...fallback, reason: "keine Karte in der Antwort" };
     const entries = normalizeMap(response.body, false);
     if (!entries.length) return { ...fallback, reason: "keine Karte in der Antwort" };
@@ -177,11 +185,11 @@ export function registerMapResource(server: McpServer, config: ServerConfig, cli
     {
       title: "MOS-Karte",
       description:
-        "Wo liegt was in MOS: Modul, Menü, Adresse, Werkzeug oder API, Freigabe und ob das Modul gebucht ist. Mit Schlüssel die Live-Karte, sonst die gebündelte Karte. Keine Kundendaten. / Where things live in MOS. Live map with a key, otherwise the bundled map. No customer data.",
+        "Wo liegt was in MOS: Modul, Menü, Adresse, Werkzeug oder API und Freigabe. Gebündelte Karte; ob ein Modul gebucht ist, zeigt mos_get_me. Keine Kundendaten. / Where things live in MOS: module, menu, URL, tool or API, approval level. Bundled map; mos_get_me shows which modules are booked. No customer data.",
       mimeType: "text/markdown",
     },
     async (uri) => {
-      const loaded = await loadMap(client, callerFor(config));
+      const loaded = await loadMap(client, callerFor(config), config.liveMap);
       const rendered = formatMapResource(loaded);
       const key = callerFor(config)?.apiKey;
       return {
@@ -200,7 +208,7 @@ export function registerWhereIs(server: McpServer, config: ServerConfig, client:
     {
       title: "Wo liegt das in MOS? / Where is it in MOS?",
       description:
-        "Lesen / Read-only. Aufgabe oder Begriff (Offerte, Mahnung, Kasse, Ticket, Lohn) → Modul, Menü, Adresse, passendes Werkzeug oder API, Freigabe und ob das Modul gebucht ist. Holt GET /api/v1/public/ai/map mit dem Schlüssel. Bei HTTP 404 oder wenn die Karte nicht verfügbar ist, gilt die gebündelte Karte, und das steht im Ergebnis. Keine Kundendaten. Adressen nicht raten. / Maps a task or term to module, menu, URL, tool or API, approval level, and whether it is booked. Falls back to the bundled map on HTTP 404 or when the live map is unavailable, and says so.",
+        "Lesen / Read-only. Aufgabe oder Begriff (Offerte, Mahnung, Kasse, Ticket, Lohn) → Modul, Menü, Adresse, passendes Werkzeug oder API und Freigabe, aus der mitgelieferten Karte. Ruft MOS nicht auf und braucht keinen Schlüssel. Ob ein Modul gebucht ist, zeigt mos_get_me; hier steht «Gebucht: unbekannt». Keine Kundendaten. Adressen nicht raten. / Maps a task or term to module, menu, URL, tool or API, and approval level from the bundled map. Does not call MOS and needs no key. mos_get_me shows which modules are booked.",
       inputSchema: {
         aufgabe: z
           .string()
@@ -213,7 +221,7 @@ export function registerWhereIs(server: McpServer, config: ServerConfig, client:
     async (args: { aufgabe: string }): Promise<CallToolResult> => {
       const credentials = callerFor(config);
       try {
-        const loaded = await loadMap(client, credentials);
+        const loaded = await loadMap(client, credentials, config.liveMap);
         const text = formatWhereIs(loaded, args.aufgabe);
         return { content: [{ type: "text", text: redactSecrets(text, [credentials?.apiKey]) }] };
       } catch (error) {
