@@ -1,9 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { createFetchHandler } from "./app.js";
 import { loadConfig } from "./config.js";
-import { MAP_PATH, normalizeMap, searchMap } from "./map.js";
+import { LIVE_MAP_OFF, MAP_PATH, normalizeMap, searchMap } from "./map.js";
 import { MOS_GUIDE } from "./server.js";
 
 const testEnv = { MOS_TRANSPORT: "http", MOS_API_ORIGIN: "http://127.0.0.1:9" };
@@ -11,6 +12,9 @@ const testEnv = { MOS_TRANSPORT: "http", MOS_API_ORIGIN: "http://127.0.0.1:9" };
 function config(extra: Record<string, string> = {}) {
   return loadConfig({ ...testEnv, ...extra });
 }
+
+/** The live map (GET /api/v1/public/ai/map) is opt-in until MOS serves it. */
+const liveConfig = () => config({ MOS_LIVE_MAP: "true" });
 
 function jsonResponse(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return new Response(typeof body === "string" ? body : JSON.stringify(body), {
@@ -58,14 +62,15 @@ async function rpc(
 const key = { authorization: "Bearer mos_live_test" };
 
 describe("mos_where_is", () => {
-  it("uses the bundled map without a key and does not call MOS", async () => {
+  it("uses the bundled map by default and does not call MOS, even with a key", async () => {
     const { calls, impl } = recordingFetch(() => jsonResponse({}));
     const handler = createFetchHandler(config(), { fetch: impl });
-    const { body } = await rpc(handler, "tools/call", { name: "mos_where_is", arguments: { aufgabe: "Offerte" } });
+    const { body } = await rpc(handler, "tools/call", { name: "mos_where_is", arguments: { aufgabe: "Offerte" } }, key);
     const text = body.result.content[0].text as string;
     expect(body.result.isError).toBeUndefined();
     expect(text).toContain("gebündelte Karte");
-    expect(text).toContain("kein API-Schlüssel");
+    expect(text).toContain(LIVE_MAP_OFF);
+    expect(text).toContain("mos_get_me");
     expect(text).toContain("/sales/estimates");
     expect(text).toContain("MOS.INVOICE");
     expect(text).toContain("Gebucht: unbekannt");
@@ -73,9 +78,27 @@ describe("mos_where_is", () => {
     expect(calls).toHaveLength(0);
   });
 
+  it("uses the bundled map without a key when the live map is switched on", async () => {
+    const { calls, impl } = recordingFetch(() => jsonResponse({}));
+    const handler = createFetchHandler(liveConfig(), { fetch: impl });
+    const { body } = await rpc(handler, "tools/call", { name: "mos_where_is", arguments: { aufgabe: "Offerte" } });
+    const text = body.result.content[0].text as string;
+    expect(text).toContain("kein API-Schlüssel");
+    expect(text).toContain("/sales/estimates");
+    expect(calls).toHaveLength(0);
+  });
+
+  it("does not promise a booking status in the tool description", async () => {
+    const { body } = await rpc(createFetchHandler(config()), "tools/list", {});
+    const where = body.result.tools.find((tool: { name: string }) => tool.name === "mos_where_is");
+    expect(where.description).toContain("mos_get_me");
+    expect(where.description).not.toContain("/ai/map");
+    expect(MOS_GUIDE).not.toMatch(/mos_where_is sagt, ob etwas gebucht ist/);
+  });
+
   it("falls back on HTTP 404 and says so", async () => {
     const { calls, impl } = recordingFetch(() => jsonResponse({ error: "not_found" }, 404));
-    const handler = createFetchHandler(config(), { fetch: impl });
+    const handler = createFetchHandler(liveConfig(), { fetch: impl });
     const { body } = await rpc(handler, "tools/call", { name: "mos_where_is", arguments: { aufgabe: "Mahnung" } }, key);
     const text = body.result.content[0].text as string;
     expect(text).toContain("gebündelte Karte");
@@ -111,7 +134,7 @@ describe("mos_where_is", () => {
       module: [{ registryId: "invoice", marke: "MOS.INVOICE" }],
     };
     const { impl } = recordingFetch(() => jsonResponse(live));
-    const handler = createFetchHandler(config(), { fetch: impl });
+    const handler = createFetchHandler(liveConfig(), { fetch: impl });
     const { body } = await rpc(handler, "tools/call", { name: "mos_where_is", arguments: { aufgabe: "Offerte" } }, key);
     const text = body.result.content[0].text as string;
     expect(text).toContain("Quelle: Live-Karte");
@@ -137,7 +160,7 @@ describe("mos_where_is", () => {
       ],
     };
     const { impl } = recordingFetch(() => jsonResponse(live));
-    const handler = createFetchHandler(config(), { fetch: impl });
+    const handler = createFetchHandler(liveConfig(), { fetch: impl });
     const { body } = await rpc(handler, "tools/call", { name: "mos_where_is", arguments: { aufgabe: "Kasse" } }, key);
     const text = body.result.content[0].text as string;
     expect(text).toContain("Gebucht: nein");
@@ -147,7 +170,7 @@ describe("mos_where_is", () => {
 
   it("falls back when the body is not a map, including an HTML page", async () => {
     const { impl } = recordingFetch(() => jsonResponse("<html>soft</html>", 200));
-    const handler = createFetchHandler(config(), { fetch: impl });
+    const handler = createFetchHandler(liveConfig(), { fetch: impl });
     const { body } = await rpc(handler, "tools/call", { name: "mos_where_is", arguments: { aufgabe: "Kasse" } }, key);
     const text = body.result.content[0].text as string;
     expect(text).toContain("keine Karte in der Antwort");
@@ -160,7 +183,7 @@ describe("mos_where_is", () => {
     const { calls, impl } = recordingFetch(() => {
       throw new Error("connect ECONNREFUSED");
     });
-    const handler = createFetchHandler(config(), { fetch: impl });
+    const handler = createFetchHandler(liveConfig(), { fetch: impl });
     const { body } = await rpc(
       handler,
       "tools/call",
@@ -211,12 +234,15 @@ describe("map resource and prompts", () => {
     expect(text).toContain("mos_where_is");
     expect(text).toMatch(/löschen/i);
     const invoices = await rpc(handler, "prompts/get", { name: "offene_rechnungen" });
-    expect(invoices.body.result.messages[0].content.text).toContain("status 1");
+    const invoiceText = invoices.body.result.messages[0].content.text as string;
+    expect(invoiceText).toContain("status 1");
+    expect(invoiceText).toContain("status 3");
+    expect(invoiceText).toContain("status 4 (überfällig)");
   });
 });
 
 describe("bundled map and public skills", () => {
-  const root = new URL("..", import.meta.url).pathname;
+  const root = fileURLToPath(new URL("..", import.meta.url));
   const banned = [
     "999097",
     "Testwerk",
@@ -266,7 +292,7 @@ describe("bundled map and public skills", () => {
     ];
     for (const name of expected) {
       const text = readFileSync(join(root, "skills", name, "SKILL.md"), "utf8");
-      expect(text.startsWith("---\n")).toBe(true);
+      expect(text).toMatch(/^---\r?\n/);
       expect(text).toMatch(new RegExp(`^name: ${name}$`, "m"));
       expect(text).toMatch(/^description:/m);
       expect(text).toContain("mos_where_is");

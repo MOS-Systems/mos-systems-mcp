@@ -14,7 +14,7 @@ Nichts verkaufen, stornieren oder abschliessen ohne ausdrückliches Ja. Verkäuf
 
 ## Ist die Kasse gebucht?
 
-«MOS.POS / Kasse» ist ein eigenes Modul. Ist es nicht gebucht, zeigt «KASSE / POS» nur andere Bereiche, zum Beispiel Restaurant: Wochenmenü (`/restaurant/wochenmenu`), Bestellungen (`/restaurant/bestellungen`), Reservierungen (`/utilities/calendar/reservierungen`). Das sagen und nichts aktivieren. Ob es gebucht ist, sagt die Live-Karte von `mos_where_is`; sonst «unbekannt».
+«MOS.POS / Kasse» ist ein eigenes Modul. Ist es nicht gebucht, zeigt «KASSE / POS» nur andere Bereiche, zum Beispiel Restaurant: Wochenmenü (`/restaurant/wochenmenu`), Bestellungen (`/restaurant/bestellungen`), Reservierungen (`/utilities/calendar/reservierungen`). Das sagen und nichts aktivieren. Ob es gebucht ist, zeigt `mos_get_me`; `mos_where_is` sagt dazu «unbekannt».
 
 ## Kasse öffnen
 

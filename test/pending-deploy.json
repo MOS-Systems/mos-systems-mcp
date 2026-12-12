@@ -1,0 +1,9 @@
+{
+  "note": "Deliberate differences between this tree and test/live-tools-list.json (the hosted server). They disappear once this build is deployed and the snapshot is pulled again. Everything not listed here must stay identical.",
+  "changed": {
+    "mos_list_invoices": {
+      "paths": ["description", "inputSchema.properties.status"],
+      "reason": "Invoice status 4 is overdue, not cancelled; 5 cancelled and 6 draft are now filterable (same values as the MOS REST API)."
+    }
+  }
+}

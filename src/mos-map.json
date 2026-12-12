@@ -5,7 +5,6 @@
     "web": "https://mos-systems.ch/login",
     "mcp": "https://mcp.mos-systems.ch/mcp",
     "api": "/api/v1/public",
-    "karte": "/api/v1/public/ai/map",
     "developer": "https://mos-systems.ch/apps/developer",
     "docs": "https://mos-systems.ch/developer/docs/introduction"
   },
@@ -648,7 +647,7 @@
       "api": "GET /api/v1/public/me",
       "freigabe": "lesen",
       "schreiben": "Kündigen, pausieren oder Zahlungsmethode hinterlegen nur mit ausdrücklichem Ja. Keine Kartendaten im Chat.",
-      "hinweis": "mos_get_me zeigt die Module des Schlüssels. Ob ein Menüpunkt gebucht ist, sagt nur die Live-Karte zuverlässig."
+      "hinweis": "mos_get_me zeigt die Module des Schlüssels. Diese Karte kennt den Buchungsstand nicht."
     },
     {
       "modul": "MOS.API",

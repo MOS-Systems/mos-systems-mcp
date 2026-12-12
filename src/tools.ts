@@ -72,9 +72,11 @@ export const TOOL_SPECS: ToolSpec[] = [
     annotations: READ,
     input: {
       status: z
-        .union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)])
+        .union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6)])
         .optional()
-        .describe("1 offen/open, 2 bezahlt/paid, 3 teilweise/partial, 4 storniert/cancelled."),
+        .describe(
+          "1 offen/unpaid, 2 bezahlt/paid, 3 teilweise bezahlt/partial, 4 überfällig/overdue, 5 storniert/cancelled, 6 Entwurf/draft.",
+        ),
       limit,
       offset,
     },

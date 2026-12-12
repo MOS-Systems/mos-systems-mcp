@@ -9,7 +9,7 @@ Field names as on the form (checked 2026-12-08). Text fields have a 600-characte
 | Field | Value |
 | --- | --- |
 | First name / Last name | (the submitting person) |
-| Work email | martin@musaj.com |
+| Work email | support@mos-systems.ch |
 | Organization | MOS Systems GmbH |
 | Organization handle | mos-systems |
 | MCP server URL or public GitHub repository | https://github.com/MOS-Systems/mos-systems-mcp (or https://mcp.mos-systems.ch/mcp) |

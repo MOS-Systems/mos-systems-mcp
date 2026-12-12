@@ -1,6 +1,7 @@
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import type { ServerConfig } from "./config.js";
 import { callerCredentials, type CallerCredentials } from "./context.js";
+import { INFO_PAGE_HEADERS, infoPage } from "./infoPage.js";
 import { createMcpServer, SERVER_VERSION } from "./server.js";
 
 export interface AppDependencies {
@@ -35,6 +36,11 @@ export function createFetchHandler(
           { "cache-control": "no-store" },
         ),
       );
+    }
+
+    if ((request.method === "GET" || request.method === "HEAD") && url.pathname === "/") {
+      const page = request.method === "GET" ? infoPage(SERVER_VERSION) : null;
+      return withCors(new Response(page, { status: 200, headers: INFO_PAGE_HEADERS }));
     }
 
     if (url.pathname !== "/mcp") {

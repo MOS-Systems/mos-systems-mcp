@@ -50,31 +50,43 @@ function diff(a, b, path, out) {
   out.push(`${path}: local=${JSON.stringify(a)} reference=${JSON.stringify(b)}`);
 }
 
-const differences = [];
+// Deliberate differences until the next deploy. They are reported, but do not fail the run.
+const pending = JSON.parse(readFileSync(join(root, "test/pending-deploy.json"), "utf8")).changed ?? {};
+const pendingPrefixes = Object.entries(pending).flatMap(([name, entry]) => entry.paths.map((path) => `${name}.${path}`));
+const isPending = (line) => pendingPrefixes.some((prefix) => line.startsWith(`${prefix}:`) || line.startsWith(`${prefix}.`));
+
+const allDifferences = [];
 const localNames = localTools.map((tool) => tool.name);
 const refNames = refTools.map((tool) => tool.name);
 const byName = new Map(localTools.map((tool) => [tool.name, tool]));
 for (const ref of refTools) {
   const local = byName.get(ref.name);
-  if (!local) differences.push(`missing ${ref.name}`);
-  else diff(local, ref, ref.name, differences);
+  if (!local) allDifferences.push(`missing ${ref.name}`);
+  else diff(local, ref, ref.name, allDifferences);
 }
 let cursor = 0;
 for (const name of localNames) if (name === refNames[cursor]) cursor += 1;
-if (cursor !== refNames.length) differences.push("reference tools are not in the same relative order");
+if (cursor !== refNames.length) allDifferences.push("reference tools are not in the same relative order");
 const extras = localNames.filter((name) => !refNames.includes(name));
 console.log(`extra local tools: ${extras.join(", ") || "none"}`);
 
 if (live) {
   const remoteInit = await rpc(remoteFetch, "initialize", 1);
-  diff(localInit.serverInfo, remoteInit.serverInfo, "initialize.serverInfo", differences);
-  diff(localInit.capabilities?.tools, remoteInit.capabilities?.tools, "initialize.capabilities.tools", differences);
+  diff(localInit.serverInfo, remoteInit.serverInfo, "initialize.serverInfo", allDifferences);
+  diff(localInit.capabilities?.tools, remoteInit.capabilities?.tools, "initialize.capabilities.tools", allDifferences);
   if (localInit.instructions !== remoteInit.instructions) {
     console.log("note: instructions differ from live (the guide is new until this build is deployed)");
   }
   if (JSON.stringify(localInit.capabilities) !== JSON.stringify(remoteInit.capabilities)) {
     console.log("note: capabilities differ from live (resources and prompts are new until this build is deployed)");
   }
+}
+
+const differences = allDifferences.filter((line) => !isPending(line));
+const expected = allDifferences.filter(isPending);
+if (expected.length) {
+  console.log(`pending deploy (${expected.length}, see test/pending-deploy.json):`);
+  for (const line of expected) console.log(`- ${line.split(": local=")[0]}`);
 }
 
 console.log(`reference: ${live ? "https://mcp.mos-systems.ch/mcp" : "test/live-tools-list.json"}`);
@@ -84,8 +96,9 @@ if (differences.length) {
   for (const line of differences) console.log(`- ${line}`);
   process.exit(1);
 }
+const pendingNote = expected.length ? ` apart from ${expected.length} pending-deploy change(s)` : "";
 console.log(
   extras.length
-    ? `reference tools identical (${extras.length} extra local, not on the reference)`
-    : "tools/list identical" + (live ? ", serverInfo identical" : ""),
+    ? `reference tools identical${pendingNote} (${extras.length} extra local, not on the reference)`
+    : "tools/list identical" + pendingNote + (live ? ", serverInfo identical" : ""),
 );

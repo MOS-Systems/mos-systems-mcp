@@ -17,7 +17,7 @@ Die Gratis-Version («MOS Basis») ist enthalten. Weitere Module bucht man dazu.
 ## Nachsehen (lesen)
 
 - `mos_get_me` zeigt die gebuchten Module und die Rechte des Schlüssels.
-- `mos_where_is` sagt zum einzelnen Menüpunkt «Gebucht: ja», «nein» oder «unbekannt». «Unbekannt» heisst: die Live-Karte war nicht da. Das so sagen.
+- `mos_where_is` nennt den Menüpunkt, kennt den Buchungsstand aber nicht und sagt «Gebucht: unbekannt». Für den Buchungsstand `mos_get_me` nehmen.
 - Oberfläche: «MODULE» → «Store» (`/modul/shop`) → «Meine Lizenzen» (`/store/licenses`). Preis, Status und Quelle nur abschreiben.
 - Status «Aktiv» oder «Aktiv · Aktivierungsfrist» (gebucht, Zahlung noch offen). Aktive Module haben «Öffnen».
 

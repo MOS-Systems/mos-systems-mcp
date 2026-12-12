@@ -122,6 +122,9 @@ export function applyPath(template: string, params: Record<string, string | numb
     const value = raw === undefined ? "" : String(raw).trim();
     if (!value) throw new MosClientError(`Missing path parameter '${key}'.`);
     if (value.length > 128 || /[\u0000-\u001f\u007f]/.test(value)) throw new MosClientError("Invalid id.");
+    // encodeURIComponent leaves "." and ".." as they are, and the URL parser would resolve them
+    // (webhooks/../deliveries became /api/v1/public/deliveries).
+    if (value === "." || value === "..") throw new MosClientError("Invalid id.");
     return encodeURIComponent(value);
   });
   if (/[{}]/.test(path)) throw new MosClientError(`Unresolved path template '${template}'.`);

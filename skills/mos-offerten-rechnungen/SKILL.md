@@ -30,11 +30,11 @@ Seitenleiste «KUNDEN & VERKAUF» → «Belege»:
 
 ## Rechnungen lesen
 
-1. `mos_list_invoices`. Status: `1` offen, `2` bezahlt, `3` teilweise, `4` storniert. `limit` und `offset`. `meta.total` ist die Gesamtzahl.
+1. `mos_list_invoices`. Status: `1` offen, `2` bezahlt, `3` teilweise bezahlt, `4` überfällig, `5` storniert, `6` Entwurf. Offene Posten sind `1`, `3` und `4`. `limit` und `offset`. `meta.total` ist die Gesamtzahl.
 2. Nummer, Kunde, Betrag, Währung, `status_label` nur aus der Antwort.
 3. `mos_get_invoice` mit der `id` für die Positionen.
 4. Summen nur aus gelieferten Werten, je Währung getrennt. Ist `meta.total` grösser als die Liste, das sagen oder weiterblättern.
-5. «Überfällig» nur, wenn ein Datum in den Daten steht oder die Oberfläche den Filter «Überfällig» zeigt.
+5. «Überfällig» nur für Rechnungen mit Status `4`.
 
 Ohne Werkzeug: «Rechnungen» öffnen. Kennzahlen nur abschreiben.
 

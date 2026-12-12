@@ -36,7 +36,7 @@ Zum Nachschlagen zuerst die Werkzeuge, nicht die Oberfläche. Immer sagen, woher
 
 | Werkzeug | Zugriff | Recht |
 | --- | --- | --- |
-| `mos_where_is` | lesen: Modul, Menü, Adresse, Werkzeug, ob gebucht | Schlüssel für die Live-Karte; ohne Schlüssel gebündelte Karte, Buchung unbekannt |
+| `mos_where_is` | lesen: Modul, Menü, Adresse, Werkzeug (mitgelieferte Karte) | kein Schlüssel nötig; Buchungsstand «unbekannt», dafür `mos_get_me` |
 | `mos_get_health` | lesen | Schlüssel nötig |
 | `mos_get_me` | lesen: Identität, Rechte, gebuchte Module | `read` |
 | `mos_get_openapi` | lesen, kann gross sein | Schlüssel nötig |
