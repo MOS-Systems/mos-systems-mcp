@@ -56,7 +56,7 @@ for (const dir of skillDirs) {
 }
 
 const readme = readFileSync(join(root, "README.md"), "utf8");
-for (const phrase of ["How to test it", "Assumptions", "Annahmen", "MOS_OAUTH_ENABLED"]) {
+for (const phrase of ["How to test it", "Assumptions", "Annahmen", "https://mcp.mos-systems.ch/mcp"]) {
   if (!readme.includes(phrase)) fail(`README missing ${phrase}`);
 }
 
@@ -72,6 +72,36 @@ for (const phrase of [
 ]) {
   if (!submission.includes(phrase)) fail(`SUBMISSION.md missing ${phrase}`);
 }
+
+const liveTools = JSON.parse(readFileSync(join(root, "test", "live-tools-list.json"), "utf8")).tools;
+if (liveTools.length !== 15) fail(`expected 15 live tools, found ${liveTools.length}`);
+for (const tool of liveTools) {
+  if (!readme.includes(`\`${tool.name}\``)) fail(`README does not list ${tool.name}`);
+}
+const knownTools = new Set(liveTools.map((tool) => tool.name));
+for (const dir of skillDirs) {
+  const text = readFileSync(join(root, "skills", dir.name, "SKILL.md"), "utf8");
+  for (const match of text.matchAll(/\bmos_[a-z_]+\b/g)) {
+    if (!knownTools.has(match[0])) fail(`${dir.name} names unknown tool ${match[0]}`);
+  }
+}
+const rules = readFileSync(join(root, "rules", "mos-data.mdc"), "utf8");
+for (const match of rules.matchAll(/\bmos_[a-z_]+\b/g)) {
+  if (!knownTools.has(match[0])) fail(`rules name unknown tool ${match[0]}`);
+}
+
+const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+const serverJson = JSON.parse(readFileSync(join(root, "server.json"), "utf8"));
+for (const [name, version] of [
+  ["package.json", pkg.version],
+  ["plugin.json", JSON.parse(readFileSync(join(root, "plugin.json"), "utf8")).version],
+  [".cursor-plugin/plugin.json", JSON.parse(readFileSync(join(root, ".cursor-plugin", "plugin.json"), "utf8")).version],
+  ["server.json", serverJson.version],
+]) {
+  if (version !== "1.0.0") fail(`${name} version ${version}, expected 1.0.0`);
+}
+if (serverJson.description.length > 100) fail("server.json description longer than 100 characters");
+if (pkg.mcpName !== serverJson.name) fail("package.json mcpName differs from server.json name");
 
 const license = readFileSync(join(root, "LICENSE"), "utf8");
 if (!license.startsWith("MIT License")) fail("LICENSE");

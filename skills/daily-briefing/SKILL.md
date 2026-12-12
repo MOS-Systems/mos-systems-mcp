@@ -1,20 +1,21 @@
 ---
 name: daily-briefing
 description: >
-  Build a short MOS daily briefing from health, open invoices, projects, and tickets.
+  Build a short MOS daily briefing from open invoices and running projects.
   Use when the user asks for a Tagesübersicht, daily briefing, or "what needs attention in MOS?".
 ---
 
 # Daily briefing
 
-Use read tools only. Do not create documents during a briefing.
+Use read tools only. Do not call `mos_chat` and do not change webhooks during a briefing.
 
 ## Steps
 
-1. Call `mos_health` first. If the platform is down, say so and stop calling tenant tools.
-2. If a MOS API key is available, call `mos_list_invoices`, `mos_list_projects`, and `mos_list_tickets` with a small `limit` (for example 20).
-3. Group the briefing into three short sections: invoices, projects, tickets. Use only rows the tools returned. If a list fails because the path is unknown, say which tool failed and that the route is configured in `src/endpoints.ts`.
-4. Do not invent totals. If the payload has no amount, do not sum one.
-5. Offer to open a single record (`mos_get_invoice`, `mos_get_project`, `mos_get_ticket`) instead of dumping every field.
+1. Call `mos_get_me` first. It shows which scopes and modules the key has, so you know which lists you can read.
+2. Call `mos_list_invoices` with `status: 1` (open) and `status: 3` (partial), each with a small `limit` (for example 20).
+3. Call `mos_list_projects` with `status: "in_progress"` and a small `limit`.
+4. Write two short sections: invoices that need attention, projects in progress. Use only rows the tools returned. Use `meta.total` for counts.
+5. If a list fails with HTTP 402 or 403, say which module or scope is missing and skip that section.
+6. Offer to open a single record (`mos_get_invoice`, `mos_get_project`) instead of dumping every field.
 
-Deutsch: Kurze Tagesübersicht nur aus gelesenen Daten. Keine Entwürfe anlegen. Fehlende Pfade als Annahme benennen, nicht raten.
+Deutsch: Kurze Tagesübersicht nur aus gelesenen Daten. Fehlende Module oder Scopes benennen, nicht raten.

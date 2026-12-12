@@ -1,14 +1,22 @@
 {
   "name": "mos-systems",
-  "version": "0.1.0",
-  "description": "MOS Systems for Grok and Cursor: Swiss CRM, offers (Offerten), QR-invoices, projects, and support tickets through the caller's own API key.",
+  "version": "1.0.0",
+  "description": "Connect Grok and Cursor to MOS Systems, the Swiss business platform for SMEs. Look up customers, invoices and projects, manage webhooks and ask MOS.Answer in plain language.",
   "author": {
     "name": "MOS Systems GmbH",
     "email": "martin@musaj.com"
   },
   "homepage": "https://mos-systems.ch",
   "license": "MIT",
-  "keywords": ["mos", "crm", "invoices", "qr-rechnung", "switzerland", "mcp"],
+  "keywords": [
+    "mos",
+    "mos-systems",
+    "crm",
+    "invoices",
+    "webhooks",
+    "switzerland",
+    "mcp"
+  ],
   "logo": "assets/logo.png",
   "skills": "./skills",
   "rules": "./rules",
@@ -19,14 +27,19 @@
       "MOS_MCP_URL": {
         "type": "string",
         "title": "MOS MCP server URL",
-        "description": "Streamable HTTP endpoint of a deployed mos-systems-mcp server, including the /mcp path. Example: https://mcp.example.com/mcp"
+        "description": "Streamable HTTP endpoint of the MOS MCP server, including /mcp. Hosted by MOS Systems: https://mcp.mos-systems.ch/mcp",
+        "default": "https://mcp.mos-systems.ch/mcp"
       },
       "MOS_API_KEY": {
         "type": "string",
         "title": "MOS API key",
-        "description": "API key from the MOS developer portal (https://mos-systems.ch/developer, login required). Sent as Authorization: Bearer and as X-MOS-API-Key. Do not commit this value."
+        "description": "MOS API key (mos_live_…) from the developer portal (https://mos-systems.ch/apps/developer, login required). Sent as Authorization: Bearer and as X-MOS-API-Key. Do not commit this value."
       }
     },
-    "required": ["MOS_MCP_URL", "MOS_API_KEY"]
-  }
+    "required": [
+      "MOS_MCP_URL",
+      "MOS_API_KEY"
+    ]
+  },
+  "repository": "https://github.com/MOS-Systems/mos-systems-mcp"
 }

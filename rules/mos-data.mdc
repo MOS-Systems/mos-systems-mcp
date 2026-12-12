@@ -1,10 +1,10 @@
 ---
-description: Use MOS MCP tools for tenant data and treat unpublished API paths as assumptions.
+description: Use MOS MCP tools for tenant data, confirm writes, and treat MOS.Answer as paid.
 alwaysApply: true
 ---
 
-When this plugin is enabled, customer, invoice, offer, project, and ticket facts come from MOS tools. Do not invent records, amounts, or Swiss QR references.
+When this plugin is enabled, customer, invoice, and project facts come from MOS tools. Do not invent records, amounts, or Swiss QR references.
 
-Read tools are safe to call. Write tools (`mos_create_contact`, `mos_update_contact`, `mos_create_offer_draft`, `mos_create_invoice_draft`, `mos_create_ticket`, `mos_reply_ticket`) change the caller's live tenant. Show the payload and wait for a yes.
+Read tools are safe to call. `mos_create_webhook` and `mos_delete_webhook` change the caller's live tenant. Show what you will send and wait for a yes. `mos_chat` spends MOS.Answer credits, so ask first.
 
-`mos_health` is the only tool whose MOS URLs were verified without an API key. Every other path is an assumption in `src/endpoints.ts`. On 404, report that and stop. Do not probe undocumented URLs.
+Never ask the user to paste an API key into the chat, and never repeat a key or webhook secret. On HTTP 401, 402, 403, 404, or 429, report the reason the tool returned and stop. Do not probe undocumented URLs.

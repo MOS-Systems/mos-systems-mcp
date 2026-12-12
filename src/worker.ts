@@ -3,12 +3,12 @@ import { createFetchHandler } from "./app.js";
 
 /**
  * Cloudflare Workers entry. Configure the same variables as the Node server
- * (MOS_API_BASE_URL, MOS_OAUTH_ENABLED, …). Do not store a tenant API key here
+ * (MOS_API_ORIGIN, MOS_FETCH_TIMEOUT_MS). Do not store a tenant API key here
  * unless this worker serves a single tenant and MOS_ALLOW_ENV_API_KEY_ON_HTTP=true.
  */
 export interface WorkerEnv extends Record<string, string | undefined> {
-  MOS_API_BASE_URL?: string;
-  MOS_OAUTH_ENABLED?: string;
+  MOS_API_ORIGIN?: string;
+  MOS_FETCH_TIMEOUT_MS?: string;
 }
 
 let cached: ServerConfig | undefined;

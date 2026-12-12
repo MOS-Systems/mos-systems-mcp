@@ -11,13 +11,17 @@ Search MOS before you answer questions about a customer. Do not invent contacts.
 
 ## Steps
 
-1. Call `mos_search_contacts` with the name, company, or email the user gave.
-2. If several rows match, show the distinguishing fields (name, company, email, id) and ask which one.
-3. Call `mos_get_contact` for the chosen id when the user needs the full record.
-4. Quote only fields that came back from the tool. If the tool returns 404 or `missing_api_key`, say so and stop. Do not guess another URL. Paths live in `src/endpoints.ts`.
+1. Call `mos_list_contacts` with `q` set to the name, company, or email the user gave. Use a small `limit` (for example 10).
+2. The answer has the form `{ data, meta: { total, limit, offset } }`. If several rows match, show the distinguishing fields (name, company, email, id) and ask which one. Use `offset` for the next page.
+3. Call `mos_get_contact` with the chosen `id` when the user needs the full record.
+4. Quote only fields that came back from the tool.
 
-## Writes
+## Errors
 
-Creating or changing a contact uses `mos_create_contact` or `mos_update_contact`. Repeat the fields you will send and wait for an explicit yes. An update overwrites stored fields.
+- HTTP 401: the key is missing or invalid. Point the user to the MOS developer portal and stop.
+- HTTP 403: the key lacks the `contacts:read` scope.
+- HTTP 404: that id does not exist.
 
-Deutsch: Erst suchen, dann lesen. Nichts erfinden. Schreiben nur nach ausdrücklichem Ja.
+This plugin reads contacts. It does not create, change, or delete them. Do that in MOS itself.
+
+Deutsch: Erst suchen, dann lesen. Nur Felder nennen, die MOS geliefert hat. Kontakte werden über dieses Plugin nicht geändert.

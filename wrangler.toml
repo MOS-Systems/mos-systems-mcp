@@ -4,7 +4,5 @@ compatibility_date = "2026-12-01"
 compatibility_flags = ["nodejs_compat"]
 
 [vars]
-MOS_API_BASE_URL = "https://mos-systems.ch/api/v1/public"
-MOS_PLATFORM_ORIGIN = "https://mos-systems.ch"
-MOS_ENDPOINT_PROFILE = "rest"
-MOS_OAUTH_ENABLED = "false"
+MOS_API_ORIGIN = "https://mos-systems.ch"
+MOS_FETCH_TIMEOUT_MS = "25000"

@@ -1,0 +1,36 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.mos-systems/mos-systems-mcp",
+  "title": "MOS Systems",
+  "description": "Swiss business software for SMEs: customers, invoices, projects, webhooks and MOS.Answer.",
+  "version": "1.0.0",
+  "websiteUrl": "https://mos-systems.ch",
+  "repository": {
+    "url": "https://github.com/MOS-Systems/mos-systems-mcp",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.mos-systems.ch/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "MOS API key as a Bearer token (Authorization: Bearer mos_live_...). Create it at https://mos-systems.ch/apps/developer.",
+          "isRequired": true,
+          "isSecret": true,
+          "format": "string",
+          "value": "Bearer {mos_api_key}",
+          "variables": {
+            "mos_api_key": {
+              "description": "Your MOS API key",
+              "isRequired": true,
+              "isSecret": true,
+              "format": "string"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

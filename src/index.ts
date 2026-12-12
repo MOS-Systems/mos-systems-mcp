@@ -23,7 +23,7 @@ async function main(): Promise<void> {
       const address = httpServer.address();
       const port = typeof address === "object" && address ? address.port : config.port;
       console.error(
-        `MOS MCP listening on http://${config.host}:${port}/mcp (profile=${config.endpointProfile}, oauth=${config.oauth.enabled ? "on" : "off"})`,
+        `MOS MCP listening on http://${config.host}:${port}/mcp (MOS ${config.apiOrigin})`,
       );
       resolve();
     });
