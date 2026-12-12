@@ -199,7 +199,8 @@ describe("HTTP surface", () => {
     });
     for (const [key, value] of Object.entries(CORS_HEADERS)) expect(health.headers.get(key)).toBe(value);
 
-    for (const path of ["/healthz", "/", "/.well-known/oauth-protected-resource"]) {
+    // /robots.txt stays a 404 here: on mcp.mos-systems.ch Cloudflare answers it before the app.
+    for (const path of ["/healthz", "/robots.txt", "/index.html", "/.well-known/oauth-protected-resource"]) {
       const response = await handler(new Request(`http://127.0.0.1${path}`));
       expect(response.status).toBe(404);
       expect(await response.json()).toEqual({
@@ -210,6 +211,33 @@ describe("HTTP surface", () => {
 
     const options = await handler(new Request("http://127.0.0.1/mcp", { method: "OPTIONS" }));
     expect(options.status).toBe(204);
+  });
+
+  it("serves a static info page on GET / without scripts or external resources", async () => {
+    const handler = createFetchHandler(config());
+    const response = await handler(new Request("http://127.0.0.1/"));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("text/html; charset=utf-8");
+    expect(response.headers.get("content-security-policy")).toContain("default-src 'none'");
+    expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+    const html = await response.text();
+    expect(html).toContain("POST /mcp");
+    expect(html).toContain('href="/health"');
+    expect(html).toContain('href="https://github.com/MOS-Systems/mos-systems-mcp"');
+    expect(html).toContain('href="https://mos-systems.ch"');
+    expect(html).toContain("API-Schlüssel nie in den Chat einfügen");
+    expect(html).toContain("Never paste your API key into the chat");
+    expect(html).toContain("Version 1.0.0");
+    expect(html).not.toMatch(/<script|<iframe|<img|<link|<form|\bsrc=|@import|url\(/i);
+    for (const match of html.matchAll(/href="([^"]+)"/g)) {
+      expect(match[1]).toMatch(/^(\/health|https:\/\/(mos-systems\.ch|github\.com\/MOS-Systems\/mos-systems-mcp))$/);
+    }
+
+    const head = await handler(new Request("http://127.0.0.1/", { method: "HEAD" }));
+    expect(head.status).toBe(200);
+    expect(await head.text()).toBe("");
+    const post = await handler(new Request("http://127.0.0.1/", { method: "POST", body: "{}" }));
+    expect(post.status).toBe(404);
   });
 
   it("rejects a client that does not accept text/event-stream", async () => {
