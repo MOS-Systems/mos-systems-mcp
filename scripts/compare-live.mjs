@@ -53,15 +53,28 @@ function diff(a, b, path, out) {
 const differences = [];
 const localNames = localTools.map((tool) => tool.name);
 const refNames = refTools.map((tool) => tool.name);
-if (JSON.stringify(localNames) !== JSON.stringify(refNames)) {
-  differences.push(`order/names: local=${localNames.join(",")} reference=${refNames.join(",")}`);
-}
 const byName = new Map(localTools.map((tool) => [tool.name, tool]));
-for (const ref of refTools) diff(byName.get(ref.name), ref, ref.name, differences);
+for (const ref of refTools) {
+  const local = byName.get(ref.name);
+  if (!local) differences.push(`missing ${ref.name}`);
+  else diff(local, ref, ref.name, differences);
+}
+let cursor = 0;
+for (const name of localNames) if (name === refNames[cursor]) cursor += 1;
+if (cursor !== refNames.length) differences.push("reference tools are not in the same relative order");
+const extras = localNames.filter((name) => !refNames.includes(name));
+console.log(`extra local tools: ${extras.join(", ") || "none"}`);
 
 if (live) {
   const remoteInit = await rpc(remoteFetch, "initialize", 1);
-  diff(localInit, remoteInit, "initialize", differences);
+  diff(localInit.serverInfo, remoteInit.serverInfo, "initialize.serverInfo", differences);
+  diff(localInit.capabilities?.tools, remoteInit.capabilities?.tools, "initialize.capabilities.tools", differences);
+  if (localInit.instructions !== remoteInit.instructions) {
+    console.log("note: instructions differ from live (the guide is new until this build is deployed)");
+  }
+  if (JSON.stringify(localInit.capabilities) !== JSON.stringify(remoteInit.capabilities)) {
+    console.log("note: capabilities differ from live (resources and prompts are new until this build is deployed)");
+  }
 }
 
 console.log(`reference: ${live ? "https://mcp.mos-systems.ch/mcp" : "test/live-tools-list.json"}`);
@@ -71,4 +84,8 @@ if (differences.length) {
   for (const line of differences) console.log(`- ${line}`);
   process.exit(1);
 }
-console.log("tools/list identical" + (live ? ", initialize identical" : ""));
+console.log(
+  extras.length
+    ? `reference tools identical (${extras.length} extra local, not on the reference)`
+    : "tools/list identical" + (live ? ", serverInfo identical" : ""),
+);

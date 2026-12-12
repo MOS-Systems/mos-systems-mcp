@@ -167,12 +167,17 @@ export const TOOL_SPECS: ToolSpec[] = [
   { name: "mos_get_answer_billing", method: "GET", path: "/api/v1/answer/billing/status", annotations: READ, input: {} },
 ];
 
-export function registerTools(server: McpServer, config: ServerConfig, client: MosClient): void {
-  const envCredentials: CallerCredentials | undefined =
-    config.apiKey && (config.transport === "stdio" || config.allowEnvApiKeyOnHttp)
-      ? { apiKey: config.apiKey, forward: "authorization" }
-      : undefined;
+/** Request key wins. The env key is only used for stdio, or for HTTP when that is explicitly allowed. */
+export function callerFor(config: ServerConfig): CallerCredentials | undefined {
+  const fromRequest = currentCredentials();
+  if (fromRequest?.apiKey) return fromRequest;
+  if (config.apiKey && (config.transport === "stdio" || config.allowEnvApiKeyOnHttp)) {
+    return { apiKey: config.apiKey, forward: "authorization" };
+  }
+  return undefined;
+}
 
+export function registerTools(server: McpServer, config: ServerConfig, client: MosClient): void {
   for (const spec of TOOL_SPECS) {
     const text = TOOL_TEXT[spec.name];
     server.registerTool(
@@ -184,8 +189,7 @@ export function registerTools(server: McpServer, config: ServerConfig, client: M
         annotations: { title: text.title, ...spec.annotations },
       },
       async (args: Args): Promise<CallToolResult> => {
-        const fromRequest = currentCredentials();
-        const credentials = fromRequest?.apiKey ? fromRequest : envCredentials;
+        const credentials = callerFor(config);
         try {
           const response = await client.call({
             method: spec.method,

@@ -2,24 +2,60 @@
 
 **Your Swiss business software, now in your AI assistant.**
 
-MOS Systems brings CRM, quotes, invoices, projects and support together on one platform, hosted in Switzerland. This plugin lets Grok and Cursor work with your MOS data: look up customers, check invoices and their payment status, follow project progress, manage webhooks, and ask MOS.Answer questions about your business. Changes such as creating or deactivating a webhook happen only with your approval, and questions to MOS.Answer use your MOS.Answer credit. You connect with your own MOS API key, so every user only sees their own company's data.
+MOS Systems brings CRM, quotes, invoices, projects and support together on one platform. This plugin lets Grok and Cursor work with your MOS data: look up customers, check invoices and their payment status, follow project progress, manage webhooks, and ask MOS.Answer questions about your business. Changes such as creating or deactivating a webhook happen only with your approval, and questions to MOS.Answer use your MOS.Answer credit. You connect with your own MOS API key, so every user only sees their own company's data.
 
 - MCP endpoint: `https://mcp.mos-systems.ch/mcp` (Streamable HTTP)
 - Repository: <https://github.com/MOS-Systems/mos-systems-mcp>
 - Website: <https://mos-systems.ch>
 - License: MIT
 
+A guide for Claude, Grok and ChatGPT is in [MOS mit KI nutzen](#mos-mit-ki-nutzen). `mos_chat` spends MOS.Answer credit. Do not delete records. Do not paste the API key into the chat.
+
 ## Auf Deutsch
 
 **Ihre Schweizer Business-Software, direkt im KI-Assistenten.**
 
-MOS Systems vereint CRM, Offerten, Rechnungen, Projekte und Support auf einer Plattform, gehostet in der Schweiz. Mit diesem Plugin arbeiten Grok und Cursor direkt mit Ihren MOS-Daten: Kunden nachschlagen, Rechnungen und ihren Zahlungsstand prüfen, den Projektstand verfolgen, Webhooks verwalten und MOS.Answer Fragen zu Ihrem Geschäft stellen. Änderungen wie das Anlegen oder Deaktivieren eines Webhooks geschehen nur mit Ihrer Freigabe, und Fragen an MOS.Answer verbrauchen Ihr MOS.Answer-Guthaben. Die Verbindung läuft über Ihren eigenen MOS-API-Schlüssel, so sieht jeder nur die Daten seiner eigenen Firma.
+MOS Systems vereint CRM, Offerten, Rechnungen, Projekte und Support auf einer Plattform. Mit diesem Plugin arbeiten Grok und Cursor direkt mit Ihren MOS-Daten: Kunden nachschlagen, Rechnungen und ihren Zahlungsstand prüfen, den Projektstand verfolgen, Webhooks verwalten und MOS.Answer Fragen zu Ihrem Geschäft stellen. Änderungen wie das Anlegen oder Deaktivieren eines Webhooks geschehen nur mit Ihrer Freigabe, und Fragen an MOS.Answer verbrauchen Ihr MOS.Answer-Guthaben. Die Verbindung läuft über Ihren eigenen MOS-API-Schlüssel, so sieht jeder nur die Daten seiner eigenen Firma.
 
-Die deutsche Kurzanleitung steht unten unter [Deutsch](#deutsch).
+Die Anleitung für Claude, Grok und ChatGPT steht unter [MOS mit KI nutzen](#mos-mit-ki-nutzen).
+
+## MOS mit KI nutzen
+
+MOS lässt sich von Claude, Grok, ChatGPT und anderen Assistenten bedienen. Der Server sagt dem Assistenten, welches Modul wo liegt, welches Werkzeug passt und was eine Freigabe braucht. Die Firma bleibt Ihre: der Assistent sieht nur, was Ihr API-Schlüssel darf.
+
+### Was der Server anbietet
+
+- **Werkzeuge.** Die bisherigen 15 Lese- und Schreibwerkzeuge (Kontakte, Rechnungen, Projekte, Webhooks, MOS.Answer) plus `mos_where_is`. Die 15 sind unverändert und entsprechen dem Stand von `https://mcp.mos-systems.ch`, solange diese Fassung noch nicht ausgeliefert ist.
+- **Ressource `mos://map`.** Die Karte: Modul, Menü, Adresse, Werkzeug oder API, Freigabe, und ob das Modul gebucht ist. Mit Schlüssel holt der Server `GET /api/v1/public/ai/map`. Ist der Endpunkt noch nicht da (HTTP 404 oder nicht erreichbar), gilt die mitgelieferte Karte, und das steht im Ergebnis. Die Karte enthält keine Kundendaten.
+- **Prompts.** `offerte_vorbereiten`, `offene_rechnungen`, `ticket_ueberblick`, `kunde_nachschlagen`, `modul_finden`. Jeder Prompt nennt die Freigabestufe.
+- **Skills.** Unter [`skills/`](skills) liegen die Modul-Anleitungen (`mos-crm`, `mos-offerten-rechnungen`, `mos-buchhaltung` und die weiteren) und die kurzen Abläufe (CRM-Suche, Rechnungsstatus, Projektstand, Webhooks, MOS.Answer, Tagesübersicht). Das Format ist `SKILL.md` mit `name` und `description`, für Claude-Skills und für Grok-Plugins.
+
+`mos_where_is` nimmt eine Aufgabe oder einen Begriff, zum Beispiel «Offerte», «Mahnung» oder «Kasse», und antwortet mit Modul, Menüweg, Adresse, passendem Werkzeug oder API und dem Buchungsstand.
+
+### Einrichten
+
+Der Endpunkt ist überall derselbe: `https://mcp.mos-systems.ch/mcp` (Streamable HTTP). Den Schlüssel legen Sie in MOS an: zuerst einen MOS-PIN unter Persönliche Einstellungen → Sicherheit & Konto, danach im [Entwicklerbereich](https://mos-systems.ch/apps/developer). Nur die Rechte, die Sie brauchen, zum Beispiel `read`, `contacts:read`, `invoices:read`, `projects:read`. Dafür ist das Modul MOS.API nötig. Den Schlüssel tragen Sie in die Verbindung ein, nie in den Chat.
+
+Die Menüs der Assistenten ändern sich. Stand der Hilfeseiten: Dezember 2026.
+
+- **Claude** (claude.ai, Desktop, Claude Code): Anpassen → Connectors → Hinzufügen → Eigenen Connector. URL `https://mcp.mos-systems.ch/mcp`. Anmeldung: API-Schlüssel, gesendet als `Authorization: Bearer`. Die Skills aus `skills/` können Sie als Claude-Skills ablegen (jeder Ordner enthält eine `SKILL.md`).
+- **Grok:** Auf grok.com unter Connectors → New Connector → Custom dieselbe URL eintragen und den Schlüssel hinterlegen. In Cursor und als Grok-Plugin liegt die Vorlage in [`mcp.json`](mcp.json): `MOS_MCP_URL` auf den Endpunkt setzen, `MOS_API_KEY` auf Ihren Schlüssel. Die Skills unter `skills/` lädt das Plugin mit.
+- **ChatGPT** (Web; je nach Workspace, oft Business, Enterprise oder Edu): Plugins → Plus → Add custom MCP server. URL `https://mcp.mos-systems.ch/mcp`, Authentifizierung mit dem Schlüssel. Schreibende Aktionen lässt ChatGPT zusätzlich bestätigen.
+
+Lokal prüfen, ohne etwas auszuliefern: `npm ci && npm run build`, dann den [MCP Inspector](https://github.com/modelcontextprotocol/inspector) auf `http://127.0.0.1:8787/mcp` richten (`MOS_TRANSPORT=http node dist/index.js`). `tools/list` zeigt 16 Werkzeuge, `resources/list` die Ressource `mos://map`, `prompts/list` die fünf Prompts. `mos_where_is` mit `{"aufgabe":"Offerte"}` nennt `/sales/estimates`. Ohne laufende Live-Karte steht im Text, dass die gebündelte Karte gilt.
+
+### Sicherheitsregeln
+
+- Lesen ist frei. Einen Entwurf anlegen nur mit Ihrem Ja, und dabei wird nichts versendet.
+- Senden, buchen, bezahlen, mahnen, veröffentlichen, Lohn, MWST, ein Modul aktivieren, einen Webhook anlegen oder deaktivieren und `mos_chat` nur mit ausdrücklichem Ja zum gezeigten Inhalt.
+- **`mos_chat` ist kostenpflichtig.** Jede Frage verbraucht MOS.Answer-Guthaben. Der Assistent soll vorher fragen. Das Guthaben zeigt `mos_get_answer_billing`.
+- Nichts endgültig löschen. Kunden werden archiviert, Belege storniert, Konten deaktiviert. `mos_delete_webhook` deaktiviert nur ein Webhook-Abo.
+- HTTP 402 heisst: das Modul ist nicht gebucht, oder MOS.Answer hat kein Guthaben. Nicht selbst aktivieren.
+- Beträge, Namen und Nummern nur aus MOS übernehmen. Den API-Schlüssel nie in den Chat schreiben.
 
 ## Tools
 
-The server exposes 15 tools. Names, descriptions, input schemas, and annotations are the same as on `https://mcp.mos-systems.ch/mcp`. The snapshot is [`test/live-tools-list.json`](test/live-tools-list.json), and `npm run compare:live` checks it against the live server.
+The server exposes 16 tools. The first 15 match `https://mcp.mos-systems.ch/mcp` (names, descriptions, input schemas, and annotations). The snapshot of those 15 is [`test/live-tools-list.json`](test/live-tools-list.json). `mos_where_is` is added in this tree. `npm run compare` checks that the original 15 are unchanged.
 
 | Tool | Access | MOS endpoint | Scope |
 | --- | --- | --- | --- |
@@ -38,8 +74,11 @@ The server exposes 15 tools. Names, descriptions, input schemas, and annotations
 | `mos_list_webhook_deliveries` | read | `GET /api/v1/public/webhooks/{id}/deliveries` | webhooks:read |
 | `mos_chat` | write, metered | `POST /api/v1/answer/chat` | answer:chat |
 | `mos_get_answer_billing` | read | `GET /api/v1/answer/billing/status` | billing:read |
+| `mos_where_is` | read | `GET /api/v1/public/ai/map`, bundled map if that is missing | key for the live map |
 
-Read tools set `readOnlyHint: true`. `mos_create_webhook` and `mos_chat` are writes (`readOnlyHint: false`). `mos_delete_webhook` sets `destructiveHint: true`; MOS deactivates the subscription. `mos_chat` spends MOS.Answer credits. Tool descriptions are in German and English.
+Read tools set `readOnlyHint: true`. `mos_create_webhook` and `mos_chat` are writes (`readOnlyHint: false`). `mos_delete_webhook` sets `destructiveHint: true`; MOS deactivates the subscription. `mos_chat` is paid: it spends MOS.Answer credit. Tool descriptions are in German and English.
+
+The server also registers the resource `mos://map` and the prompts `offerte_vorbereiten`, `offene_rechnungen`, `ticket_ueberblick`, `kunde_nachschlagen` and `modul_finden`. See [MOS mit KI nutzen](#mos-mit-ki-nutzen).
 
 List endpoints return `{ data, meta: { total, limit, offset } }`. Invoice status filter: `1` open, `2` paid, `3` partial, `4` cancelled. The public API allows about 100 requests per minute (test keys 60 per minute).
 
@@ -60,7 +99,7 @@ The server forwards the header to MOS and does not store it. `initialize` and `t
 
 The Cursor / Grok manifest is [`.cursor-plugin/plugin.json`](.cursor-plugin/plugin.json). The Agent Plugins manifest is [`plugin.json`](plugin.json). [`mcp.json`](mcp.json) points at `${MOS_MCP_URL}` and sends the key from `${MOS_API_KEY}`. Set `MOS_MCP_URL` to `https://mcp.mos-systems.ch/mcp` and `MOS_API_KEY` to your key. Do not commit a key.
 
-The plugin ships six skills under [`skills/`](skills): CRM lookup, invoice status, project status, webhook setup, MOS.Answer, and a daily briefing. [`rules/mos-data.mdc`](rules/mos-data.mdc) asks the assistant to confirm writes and paid MOS.Answer calls.
+The plugin ships the skills under [`skills/`](skills): the short workflows (CRM lookup, invoice status, project status, webhook setup, MOS.Answer, daily briefing) and the module guides (`mos-crm`, `mos-offerten-rechnungen`, `mos-buchhaltung`, and the others listed above). [`rules/mos-data.mdc`](rules/mos-data.mdc) asks the assistant to confirm writes and paid MOS.Answer calls, to use `mos_where_is` for menu paths, and never to delete records.
 
 ### Local stdio
 
@@ -119,11 +158,12 @@ How to test it
      -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"grok-review","version":"0"}}}'
    Expect serverInfo.name "mos-systems", version "1.0.0".
 4. tools/list with the same headers and {"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}.
-   Expect 15 tools. Read tools have readOnlyHint true. mos_create_webhook and mos_chat are writes. mos_delete_webhook has destructiveHint true.
+   On the hosted server today: 15 tools. This repository lists those 15 unchanged, plus mos_where_is (read-only). Read tools have readOnlyHint true. mos_create_webhook and mos_chat are writes. mos_delete_webhook has destructiveHint true. mos_chat is paid (MOS.Answer credit).
 5. tools/call mos_get_me without a key: the result has isError true and explains how to create a key. No data is returned.
 6. With a MOS API key (header Authorization: Bearer <key>), call mos_get_me, mos_list_contacts {"limit":5}, mos_list_invoices {"status":1}, and mos_list_projects. Use a key with read scopes only for review.
 7. Do not call mos_create_webhook, mos_delete_webhook, or mos_chat against production data unless you intend to; mos_chat spends MOS.Answer credits.
-8. From source: npm ci && npm test && npm run build && npm run smoke && npm run validate. npm run compare:live compares the local tools/list and initialize with the live server.
+8. From source: npm ci && npm test && npm run build && npm run smoke && npm run validate. npm run compare checks the original 15 tools against test/live-tools-list.json. npm run compare:live checks those 15 and serverInfo against the hosted server. Instructions, resources and prompts differ until this build is deployed.
+9. Local check with MCP Inspector, against this build (not the hosted server yet): npm run build && MOS_TRANSPORT=http node dist/index.js, then point the Inspector at http://127.0.0.1:8787/mcp. Expect resources/list to include mos://map, prompts/list to include the five prompts, and tools/call mos_where_is {"aufgabe":"Mahnung"} to return /finance/reminders. If GET /api/v1/public/ai/map is missing, the text says the bundled map was used.
 ```
 
 ## Deutsch
@@ -136,7 +176,7 @@ Er geht bei jeder Anfrage als `Authorization: Bearer …` oder `X-MOS-API-Key: �
 
 ### Werkzeuge
 
-15 Werkzeuge, genau wie auf `https://mcp.mos-systems.ch/mcp`: Health, Schlüssel-Identität, OpenAPI, Kontakte und Rechnungen und Projekte (je Liste und Einzelansicht), Webhooks (auflisten, anlegen, deaktivieren, Zustellungen) sowie MOS.Answer (Chat und Guthaben). Lesende Werkzeuge sind als `readOnlyHint` markiert. `mos_create_webhook` und `mos_chat` schreiben, `mos_delete_webhook` ist destruktiv. `mos_chat` verbraucht MOS.Answer-Guthaben.
+16 Werkzeuge. Die ersten 15 entsprechen `https://mcp.mos-systems.ch/mcp`: Health, Schlüssel-Identität, OpenAPI, Kontakte, Rechnungen und Projekte (je Liste und Einzelansicht), Webhooks (auflisten, anlegen, deaktivieren, Zustellungen) sowie MOS.Answer (Chat und Guthaben). Dazu `mos_where_is` für die Karte. Lesende Werkzeuge sind als `readOnlyHint` markiert. `mos_create_webhook` und `mos_chat` schreiben, `mos_delete_webhook` ist destruktiv. `mos_chat` ist kostenpflichtig und verbraucht MOS.Answer-Guthaben. Ressource `mos://map` und die fünf Prompts stehen unter [MOS mit KI nutzen](#mos-mit-ki-nutzen).
 
 Rechnungsstatus: `1` offen, `2` bezahlt, `3` teilweise, `4` storniert. Listen liefern `{ data, meta: { total, limit, offset } }`.
 

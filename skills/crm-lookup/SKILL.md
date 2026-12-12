@@ -7,11 +7,13 @@ description: >
 
 # CRM lookup
 
-Search MOS before you answer questions about a customer. Do not invent contacts.
+The skill `mos-crm` is the full guide (menu, address, the new-customer form, archive instead of delete). Follow it. This file keeps the short read sequence.
+
+Search MOS before you answer questions about a customer. Do not invent contacts. Call `mos_where_is` with the name or "Kunde" before you name a menu or URL.
 
 ## Steps
 
-1. Call `mos_list_contacts` with `q` set to the name, company, or email the user gave. Use a small `limit` (for example 10).
+1. Call `mos_where_is` with the name or "Kunde", then `mos_list_contacts` with `q` set to the name, company, or email the user gave. Use a small `limit` (for example 10).
 2. The answer has the form `{ data, meta: { total, limit, offset } }`. If several rows match, show the distinguishing fields (name, company, email, id) and ask which one. Use `offset` for the next page.
 3. Call `mos_get_contact` with the chosen `id` when the user needs the full record.
 4. Quote only fields that came back from the tool.
