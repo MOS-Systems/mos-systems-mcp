@@ -140,10 +140,15 @@ async function listGuide() {
 }
 
 async function inspectorCli() {
-  const inspector = join(dirname(fileURLToPath(import.meta.url)), "../node_modules/.bin/mcp-inspector");
+  // Run the inspector's own entry with node. node_modules/.bin/mcp-inspector is a shell script;
+  // on Windows only the .cmd wrapper exists, and spawn() cannot start that without a shell.
+  const inspector = join(
+    dirname(fileURLToPath(import.meta.url)),
+    "../node_modules/@modelcontextprotocol/inspector/clients/launcher/build/index.js",
+  );
   const child = spawn(
-    inspector,
-    ["--cli", `${base}/mcp`, "--method", "tools/list", "--strict"],
+    process.execPath,
+    [inspector, "--cli", `${base}/mcp`, "--method", "tools/list", "--strict"],
     { stdio: ["ignore", "pipe", "pipe"] },
   );
   let out = "";

@@ -1,7 +1,8 @@
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const root = new URL("..", import.meta.url).pathname;
+const root = fileURLToPath(new URL("..", import.meta.url));
 const errors = [];
 
 function readJson(path) {
@@ -51,7 +52,7 @@ const skillDirs = readdirSync(join(root, "skills"), { withFileTypes: true }).fil
 if (skillDirs.length < 3 || skillDirs.length > 40) fail(`expected 3-40 skills, found ${skillDirs.length}`);
 for (const dir of skillDirs) {
   const text = readFileSync(join(root, "skills", dir.name, "SKILL.md"), "utf8");
-  if (!text.startsWith("---\n")) fail(`${dir.name} missing frontmatter`);
+  if (!/^---\r?\n/.test(text)) fail(`${dir.name} missing frontmatter`);
   if (!/^name:/m.test(text) || !/^description:/m.test(text)) fail(`${dir.name} name/description`);
 }
 

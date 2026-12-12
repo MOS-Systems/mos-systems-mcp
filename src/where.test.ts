@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { createFetchHandler } from "./app.js";
 import { loadConfig } from "./config.js";
@@ -216,7 +217,7 @@ describe("map resource and prompts", () => {
 });
 
 describe("bundled map and public skills", () => {
-  const root = new URL("..", import.meta.url).pathname;
+  const root = fileURLToPath(new URL("..", import.meta.url));
   const banned = [
     "999097",
     "Testwerk",
@@ -266,7 +267,7 @@ describe("bundled map and public skills", () => {
     ];
     for (const name of expected) {
       const text = readFileSync(join(root, "skills", name, "SKILL.md"), "utf8");
-      expect(text.startsWith("---\n")).toBe(true);
+      expect(text).toMatch(/^---\r?\n/);
       expect(text).toMatch(new RegExp(`^name: ${name}$`, "m"));
       expect(text).toMatch(/^description:/m);
       expect(text).toContain("mos_where_is");
