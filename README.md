@@ -80,7 +80,7 @@ Read tools set `readOnlyHint: true`. `mos_create_webhook` and `mos_chat` are wri
 
 The server also registers the resource `mos://map` and the prompts `offerte_vorbereiten`, `offene_rechnungen`, `ticket_ueberblick`, `kunde_nachschlagen` and `modul_finden`. See [MOS mit KI nutzen](#mos-mit-ki-nutzen).
 
-List endpoints return `{ data, meta: { total, limit, offset } }`. Invoice status filter: `1` open, `2` paid, `3` partial, `4` cancelled. The public API allows about 100 requests per minute (test keys 60 per minute).
+List endpoints return `{ data, meta: { total, limit, offset } }`. Invoice status filter: `1` unpaid, `2` paid, `3` partial, `4` overdue, `5` cancelled, `6` draft (same values as the MOS REST API). The public API allows about 100 requests per minute (test keys 60 per minute).
 
 ## Connect
 
@@ -178,7 +178,7 @@ Er geht bei jeder Anfrage als `Authorization: Bearer …` oder `X-MOS-API-Key: �
 
 16 Werkzeuge. Die ersten 15 entsprechen `https://mcp.mos-systems.ch/mcp`: Health, Schlüssel-Identität, OpenAPI, Kontakte, Rechnungen und Projekte (je Liste und Einzelansicht), Webhooks (auflisten, anlegen, deaktivieren, Zustellungen) sowie MOS.Answer (Chat und Guthaben). Dazu `mos_where_is` für die Karte. Lesende Werkzeuge sind als `readOnlyHint` markiert. `mos_create_webhook` und `mos_chat` schreiben, `mos_delete_webhook` ist destruktiv. `mos_chat` ist kostenpflichtig und verbraucht MOS.Answer-Guthaben. Ressource `mos://map` und die fünf Prompts stehen unter [MOS mit KI nutzen](#mos-mit-ki-nutzen).
 
-Rechnungsstatus: `1` offen, `2` bezahlt, `3` teilweise, `4` storniert. Listen liefern `{ data, meta: { total, limit, offset } }`.
+Rechnungsstatus: `1` offen, `2` bezahlt, `3` teilweise bezahlt, `4` überfällig, `5` storniert, `6` Entwurf. Listen liefern `{ data, meta: { total, limit, offset } }`.
 
 ### Annahmen
 

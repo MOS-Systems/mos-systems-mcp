@@ -212,7 +212,10 @@ describe("map resource and prompts", () => {
     expect(text).toContain("mos_where_is");
     expect(text).toMatch(/löschen/i);
     const invoices = await rpc(handler, "prompts/get", { name: "offene_rechnungen" });
-    expect(invoices.body.result.messages[0].content.text).toContain("status 1");
+    const invoiceText = invoices.body.result.messages[0].content.text as string;
+    expect(invoiceText).toContain("status 1");
+    expect(invoiceText).toContain("status 3");
+    expect(invoiceText).toContain("status 4 (überfällig)");
   });
 });
 

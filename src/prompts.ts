@@ -39,7 +39,7 @@ export function registerPrompts(server: McpServer): void {
     {
       title: "Offene Rechnungen prüfen",
       description:
-        "Offene und teilweise bezahlte Rechnungen nur lesen. Freigabe: lesen. Mahnen und versenden nur mit ausdrücklichem Ja.",
+        "Offene, teilweise bezahlte und überfällige Rechnungen nur lesen. Freigabe: lesen. Mahnen und versenden nur mit ausdrücklichem Ja.",
     },
     () =>
       user(
@@ -47,9 +47,9 @@ export function registerPrompts(server: McpServer): void {
           "Prüfe die offenen Rechnungen in MOS. Nur lesen.",
           "Freigabe: lesen. Mahnen, versenden, Zahlung erfassen oder stornieren ist «bestätigen» und braucht ein ausdrückliches Ja.",
           "mos_where_is mit «offene Rechnungen» aufrufen.",
-          "mos_list_invoices mit status 1 (offen) und, getrennt, status 3 (teilweise) aufrufen. Nummer, Kunde, Betrag, Währung und Status nur aus der Antwort zeigen. meta.total für die Anzahl nutzen.",
+          "mos_list_invoices getrennt mit status 1 (offen), status 3 (teilweise bezahlt) und status 4 (überfällig) aufrufen. Nummer, Kunde, Betrag, Währung und Status nur aus der Antwort zeigen. meta.total für die Anzahl nutzen.",
           "Eine einzelne Rechnung mit mos_get_invoice lesen, wenn die Person das will.",
-          "«Überfällig» nur sagen, wenn ein Datum in den Daten steht oder die Oberfläche den Filter zeigt.",
+          "«Überfällig» nur für Rechnungen mit status 4 sagen. Status 5 ist storniert, status 6 ein Entwurf; beide gehören nicht zu den offenen Rechnungen.",
           RULES,
         ].join("\n"),
       ),

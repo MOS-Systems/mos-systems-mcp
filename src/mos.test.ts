@@ -11,6 +11,23 @@ const LIVE = JSON.parse(readFileSync(new URL("../test/live-tools-list.json", imp
   tools: Array<Record<string, unknown> & { name: string }>;
 };
 
+/** Deliberate differences to the snapshot until the next deploy (test/pending-deploy.json). */
+const PENDING = JSON.parse(readFileSync(new URL("../test/pending-deploy.json", import.meta.url), "utf8")) as {
+  changed: Record<string, { paths: string[] }>;
+};
+
+/** Removes the listed dotted paths, so the rest of a tool can still be compared exactly. */
+function withoutPaths(tool: Record<string, unknown>, paths: string[]): Record<string, unknown> {
+  const copy = structuredClone(tool);
+  for (const path of paths) {
+    const parts = path.split(".");
+    let node: any = copy;
+    for (const part of parts.slice(0, -1)) node = node?.[part];
+    if (node && typeof node === "object") delete node[parts[parts.length - 1]!];
+  }
+  return copy;
+}
+
 const LIVE_401 =
   "HTTP 401: Der MOS-API-Key fehlt oder ist ungültig. Neuen Schlüssel anlegen: https://mos-systems.ch/apps/developer (vorher MOS-PIN unter Persönliche Einstellungen → Sicherheit & Konto). HTTP 401: The MOS API key is missing or invalid. Create a new key at https://mos-systems.ch/apps/developer (set a MOS-PIN under Personal settings → Security & account first). MOS sagte / MOS said: invalid_api_key: Invalid API key format.";
 
@@ -95,7 +112,13 @@ describe("tools/list matches the live server", () => {
 
   it("serves identical titles, descriptions, schemas, annotations, and execution hints for the live tools", async () => {
     const { body } = await rpc(createFetchHandler(config()), "tools/list", {});
-    expect(body.result.tools.slice(0, 15)).toEqual(LIVE.tools);
+    const local = body.result.tools.slice(0, 15) as Array<Record<string, unknown> & { name: string }>;
+    expect(Object.keys(PENDING.changed).every((name) => LIVE.tools.some((tool) => tool.name === name))).toBe(true);
+    local.forEach((tool, index) => {
+      const paths = PENDING.changed[tool.name]?.paths;
+      if (paths) expect(withoutPaths(tool, paths), tool.name).toEqual(withoutPaths(LIVE.tools[index]!, paths));
+      else expect(tool, tool.name).toEqual(LIVE.tools[index]);
+    });
     const where = body.result.tools[15];
     expect(where.name).toBe("mos_where_is");
     expect(where.annotations.readOnlyHint).toBe(true);
@@ -108,6 +131,21 @@ describe("tools/list matches the live server", () => {
       const description = LIVE.tools.find((tool) => tool.name === spec.name)?.description as string;
       expect(description).toContain(`${spec.method} ${spec.path}`);
     }
+  });
+
+  it("labels invoice status like the MOS REST API (4 overdue, 5 cancelled, 6 draft)", async () => {
+    const { body } = await rpc(createFetchHandler(config()), "tools/list", {});
+    const invoices = body.result.tools.find((tool: { name: string }) => tool.name === "mos_list_invoices");
+    const status = invoices.inputSchema.properties.status;
+    expect(status.anyOf.map((option: { const: number }) => option.const)).toEqual([1, 2, 3, 4, 5, 6]);
+    for (const text of [status.description, invoices.description]) {
+      expect(text).toMatch(/4[ =]überfällig\/overdue/);
+      expect(text).toMatch(/5[ =]storniert\/cancelled/);
+      expect(text).toMatch(/6[ =]Entwurf\/draft/);
+      expect(text).not.toMatch(/4[ =]storniert/);
+    }
+    expect(SERVER_INSTRUCTIONS).toContain("4 overdue, 5 cancelled, 6 draft");
+    expect(SERVER_INSTRUCTIONS).not.toContain("4 cancelled");
   });
 
   it("marks read, write, and destructive tools like the live server", () => {
@@ -236,6 +274,7 @@ describe("routing with a key", () => {
       ["mos_get_openapi", {}, "GET", "/api/v1/public/openapi.json"],
       ["mos_get_contact", { id: 7 }, "GET", "/api/v1/public/contacts/7"],
       ["mos_list_invoices", { status: 1, limit: 10, offset: 20 }, "GET", "/api/v1/public/invoices?status=1&limit=10&offset=20"],
+      ["mos_list_invoices", { status: 6 }, "GET", "/api/v1/public/invoices?status=6"],
       ["mos_get_invoice", { id: "42" }, "GET", "/api/v1/public/invoices/42"],
       ["mos_list_projects", { status: "in_progress" }, "GET", "/api/v1/public/projects?status=in_progress"],
       ["mos_get_project", { id: 3 }, "GET", "/api/v1/public/projects/3"],
