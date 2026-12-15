@@ -2,13 +2,13 @@
 name: mos-personal-lohn
 description: >
   Personal, Arbeitszeit und Lohn in MOS. Use for Mitarbeiter, Lohn, Ferien, Spesen, Zeiterfassung.
-  Calls mos_where_is first. There is no payroll tool. Payroll runs and payouts need an explicit yes.
+  Check menu paths with mos_discover or mos_docs_search first. There is no payroll tool. Payroll runs and payouts need an explicit yes.
   Read only what was asked. Never delete personnel records.
 ---
 
 # Personal und Lohn
 
-Rufe `mos_where_is` auf, bevor du einen Menüpunkt oder eine Adresse nennst. Zuerst `mos-arbeiten` beachten. Es gibt kein Werkzeug für Personal oder Lohn.
+Befrage zuerst `mos_discover` oder `mos_docs_search` (danach `mos_docs_read`), um Menüpunkt und Ablauf zu belegen, bevor du einen Menüpunkt oder eine Adresse nennst. Was die Doku nicht hergibt, als «prüfen» kennzeichnen statt zu raten. Zuerst `mos-arbeiten` beachten. Es gibt kein Werkzeug für Personal oder Lohn (Doku nachschlagen geht über `mos_docs_search`).
 
 Lohnlauf, Auszahlung, Genehmigung und Meldungen nur mit ausdrücklichem Ja. Nichts löschen. Passwörter nie im Chat. HTTP 402: Modul nicht gebucht, nichts aktivieren. HTTP 429: warten.
 

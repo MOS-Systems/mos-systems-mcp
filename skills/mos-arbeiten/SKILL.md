@@ -2,13 +2,13 @@
 name: mos-arbeiten
 description: >
   Grundregeln für jede Arbeit in MOS: Freigaben, kein endgültiges Löschen, welches Werkzeug
-  wofür gilt. Use before any MOS task, together with mos_where_is. Sends, bookings and
-  mos_chat need an explicit yes.
+  wofür gilt. Use before any MOS task, together with mos_discover and mos_docs_search.
+  All MCP tools only read; sends and bookings in the MOS app need an explicit yes.
 ---
 
 # Arbeiten in MOS
 
-Rufe `mos_where_is` auf, bevor du einen Menüpunkt oder eine Adresse nennst. Adressen nur aus dem Ergebnis oder vom Bildschirm übernehmen, nie raten.
+Bevor du einen Menüpunkt oder eine Adresse nennst: `mos_discover` mit der Aufgabe in Worten aufrufen (liefert passende Werkzeuge, Module und Doku-Seiten), für Anleitungen `mos_docs_search` und danach `mos_docs_read` mit der gelieferten `id`. Adressen nur aus dem Ergebnis oder vom Bildschirm übernehmen, nie raten.
 
 MOS Systems ist die modulare Business-Plattform der MOS Systems GmbH für KMU: CRM, Rechnungen, Buchhaltung, Projekte, Kasse, Support, Dokumente, Website und Shop, Personal, Nachrichten. Jede Firma hat eigene Module, Benutzer und Rechte. Zum Speicherort der KI keine Zusage machen. Bei Fragen zu Datenschutz und Auftragsverarbeitung auf die Angaben der MOS Systems GmbH verweisen.
 
@@ -25,31 +25,30 @@ Die Modul-Skills (`mos-crm`, `mos-offerten-rechnungen`, `mos-buchhaltung`, `mos-
 
 | Weg | Wann | Was geht |
 | --- | --- | --- |
-| MCP-Server `https://mcp.mos-systems.ch/mcp` mit eigenem API-Schlüssel (Modul MOS.API) | zum Nachschlagen, wenn verbunden | Kontakte, Rechnungen, Projekte lesen; Karte über `mos_where_is`; Webhooks; MOS.Answer (kostet Guthaben) |
-| Weboberfläche nach Anmeldung der Person | für alles andere | Entwürfe, Module ohne API, Einstellungen |
+| MCP-Server `https://mos-systems.ch/mcp` (Anmeldung über OAuth im Browser, alternativ API-Schlüssel als `Authorization: Bearer`); Freiprofil `https://mos-systems.ch/mcp/free` ohne Anmeldung | zum Nachschlagen, wenn verbunden | nur lesen: Kontakte, Rechnungen, Projekte, Webhooks auflisten; Doku durchsuchen; Schweizer Prüfungen (UID, IBAN, QR-Referenz) |
+| Weboberfläche nach Anmeldung der Person | für alles andere | Entwürfe, Änderungen, Module ohne API, Einstellungen, Webhooks verwalten, MOS.Answer |
 
 Zum Nachschlagen zuerst die Werkzeuge, nicht die Oberfläche. Immer sagen, woher eine Angabe stammt. Die Oberfläche lädt pro Seite viele Abfragen: eine Seite öffnen, laden lassen, dann 30 bis 45 Sekunden warten.
 
+Der Mandant ergibt sich aus der Anmeldung, nie aus Argumenten. Das Freiprofil liefert keine Kundendaten.
+
 ### Werkzeuge
 
-`tools/list` ist massgebend. Stand dieser Skills: die bisherigen Lese- und Schreibwerkzeuge plus `mos_where_is`.
+`tools/list` ist massgebend. Alle Werkzeuge lesen nur. Parameter der angemeldeten Werkzeuge laut Werkzeugschema.
 
 | Werkzeug | Zugriff | Recht |
 | --- | --- | --- |
-| `mos_where_is` | lesen: Modul, Menü, Adresse, Werkzeug (mitgelieferte Karte) | kein Schlüssel nötig; Buchungsstand «unbekannt», dafür `mos_get_me` |
-| `mos_get_health` | lesen | Schlüssel nötig |
-| `mos_get_me` | lesen: Identität, Rechte, gebuchte Module | `read` |
-| `mos_get_openapi` | lesen, kann gross sein | Schlüssel nötig |
-| `mos_list_contacts`, `mos_get_contact` | lesen | `contacts:read` |
-| `mos_list_invoices`, `mos_get_invoice` | lesen | `invoices:read` |
-| `mos_list_projects`, `mos_get_project` | lesen | `projects:read` |
-| `mos_list_webhooks`, `mos_list_webhook_deliveries` | lesen | `webhooks:read` |
-| `mos_create_webhook` | schreibt, nur mit Ja | `webhooks:write` |
-| `mos_delete_webhook` | deaktiviert einen Webhook, nur mit Ja | `webhooks:write` |
-| `mos_chat` | schreibt und kostet MOS.Answer-Guthaben, nur mit Ja | `answer:chat` |
-| `mos_get_answer_billing` | lesen: Guthaben | `billing:read` |
+| `mos_status` | lesen: Betriebszustand, ohne Kundendaten | keine Anmeldung nötig |
+| `mos_whoami` | lesen: wer angemeldet ist; Einzelheiten dem Ergebnis entnehmen | Anmeldung |
+| `mos_docs_search`, `mos_docs_read` | lesen: öffentliche MOS-Doku | keine Anmeldung nötig |
+| `mos_discover` | lesen: passende Werkzeuge, Module und Doku-Seiten zu einer Aufgabe | keine Anmeldung nötig |
+| `mos_uid_check`, `mos_iban_check`, `mos_qr_reference` | lesen: Prüfung von UID, IBAN, QR-Referenz (offline, kein Registerabgleich) | keine Anmeldung nötig |
+| `mos_contacts_search`, `mos_contact_get` | lesen | `contacts:read` |
+| `mos_invoices_list`, `mos_invoice_get` | lesen | `invoices:read` |
+| `mos_projects_list`, `mos_project_get` | lesen | `projects:read` |
+| `mos_webhooks_list` | lesen | `webhooks:read` |
 
-Das Plugin legt keine Kontakte, Offerten, Rechnungen oder Tickets an.
+Über MCP wird nichts geschrieben: keine Kontakte, Offerten, Rechnungen, Tickets oder Webhooks anlegen, ändern oder löschen. Das macht die Person in der MOS-App, Webhooks in den Einstellungen unter «API & Integrationen» → «Webhooks» (prüfen). MOS.Answer gibt es nur in der MOS-App.
 
 ## Anmeldung
 
@@ -61,9 +60,9 @@ Nach dem ersten Login kann `/legal/accept` erscheinen. Den Inhalt zeigen und nur
 
 | Stufe | Beispiele | Regel |
 | --- | --- | --- |
-| Lesen | nachschlagen, zusammenfassen, Status | frei |
-| Entwurf | Offerte, Rechnung, Antwort, Kontakt als Entwurf | nach Ja; den Entwurf danach zeigen; nichts versenden |
-| Bestätigen | versenden, buchen, zahlen, mahnen, stornieren, veröffentlichen, Module buchen, Webhook anlegen oder deaktivieren, `mos_chat` | ausdrückliches Ja zum gezeigten Inhalt (Empfänger, Betrag, Text, Kosten). Ein Ja gilt nur für diese eine Aktion |
+| Lesen | nachschlagen, zusammenfassen, Status (Werkzeuge oder Oberfläche) | frei |
+| Entwurf | Offerte, Rechnung, Antwort, Kontakt als Entwurf in der Oberfläche | nach Ja; den Entwurf danach zeigen; nichts versenden |
+| Bestätigen | versenden, buchen, zahlen, mahnen, stornieren, veröffentlichen, Module buchen, Webhook anlegen oder deaktivieren (alles in der Oberfläche) | ausdrückliches Ja zum gezeigten Inhalt (Empfänger, Betrag, Text, Kosten). Ein Ja gilt nur für diese eine Aktion |
 
 Endgültiges Löschen wird nicht ausgeführt.
 
@@ -71,12 +70,12 @@ Endgültiges Löschen wird nicht ausgeführt.
 
 | Anzeige | Bedeutung | Vorgehen |
 | --- | --- | --- |
-| HTTP 401 | Schlüssel fehlt oder ist ungültig | Verbindung prüfen lassen. Nicht nach dem Schlüssel fragen |
-| HTTP 402 | Modul nicht gebucht, oder MOS.Answer ohne Guthaben | Sagen. Nichts buchen und keine Schaltfläche «Aktivieren» anklicken |
-| HTTP 403 | Recht fehlt | Das fehlende Recht nennen |
-| HTTP 404 | Eintrag nicht gefunden | Über die Liste suchen, keine Adresse raten |
-| HTTP 429 | Zu viele Anfragen, Limit etwa 100 pro Minute | `Retry-After` abwarten. Nicht schnell neu laden |
+| HTTP 401 | nicht angemeldet, oder Anmeldung oder Schlüssel ungültig | Verbindung neu anmelden lassen. Nicht nach dem Schlüssel fragen |
+| HTTP 403 | Zugriff verweigert, zum Beispiel ein fehlendes Recht; beim MCP-Server kann es heissen, dass das Modul MOS.API nicht aktiv ist (laut Quellstand der Plattform, nicht getestet) | Den Grund aus der Antwort nennen, nichts aktivieren |
+| Werkzeug fehlt in `tools/list` | Profil oder Scope der Verbindung fehlt | Das fehlende Profil oder den Scope nennen |
+| Eintrag nicht gefunden | gibt es nicht oder ist nicht sichtbar (bei den Werkzeugen als Fehler des Werkzeugs) | Über die Liste suchen, keine Adresse raten |
+| HTTP 429 | Zu viele Anfragen (Freiprofil: 10 pro Minute, 100 pro Tag je IP) | Abwarten. Nicht schnell neu laden |
 
-«Aktivieren» und «Holen» im Store lösen eine Buchung aus. Nie anklicken ohne ausdrückliches Ja zu genau dieser Buchung.
+Zeigt die Oberfläche, dass ein Modul nicht gebucht ist: das sagen, nichts buchen und keine Schaltfläche «Aktivieren» anklicken. «Aktivieren» und «Holen» im Store lösen eine Buchung aus. Nie anklicken ohne ausdrückliches Ja zu genau dieser Buchung.
 
 Nur im Mandanten der Person arbeiten. Nur so viele Kundendaten zeigen, wie die Aufgabe braucht. Zahlen nur aus MOS, mit Währung. Der Assistent ersetzt weder Buchhaltung noch Treuhand.

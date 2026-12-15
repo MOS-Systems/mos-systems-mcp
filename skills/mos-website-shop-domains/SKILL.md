@@ -2,12 +2,12 @@
 name: mos-website-shop-domains
 description: >
   Websites, Online-Shop, Domains und SSL in MOS. Use for Website, Shop, Domain, DNS, SSL.
-  Calls mos_where_is first. Publishing and DNS changes need an explicit yes. Nothing is deleted.
+  Check menu paths with mos_discover or mos_docs_search first. Publishing and DNS changes need an explicit yes. Nothing is deleted.
 ---
 
 # Website, Shop und Domains
 
-Rufe `mos_where_is` auf, bevor du einen Menüpunkt oder eine Adresse nennst. Zuerst `mos-arbeiten` beachten. Es gibt kein Werkzeug für Website, Shop oder Domains.
+Befrage zuerst `mos_discover` oder `mos_docs_search` (danach `mos_docs_read`), um Menüpunkt und Ablauf zu belegen, bevor du einen Menüpunkt oder eine Adresse nennst. Was die Doku nicht hergibt, als «prüfen» kennzeichnen statt zu raten. Zuerst `mos-arbeiten` beachten. Es gibt kein Werkzeug für Website, Shop oder Domains (Doku nachschlagen geht über `mos_docs_search`).
 
 Nichts veröffentlichen und keine Domain ändern ohne ausdrückliches Ja. Nichts löschen. Passwörter nie im Chat. HTTP 402: Modul nicht gebucht, nichts aktivieren (Skill `mos-store`). HTTP 429: warten.
 

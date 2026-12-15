@@ -295,7 +295,10 @@ describe("bundled map and public skills", () => {
       expect(text).toMatch(/^---\r?\n/);
       expect(text).toMatch(new RegExp(`^name: ${name}$`, "m"));
       expect(text).toMatch(/^description:/m);
-      expect(text).toContain("mos_where_is");
+      // The public skills now point to the official server's lookup tools
+      // (mos_discover, mos_docs_search) instead of the legacy mos_where_is.
+      expect(text, name).toMatch(/mos_discover|mos_docs_search/);
+      expect(text, name).not.toContain("mos_where_is");
       for (const phrase of banned) expect(text, name).not.toContain(phrase);
       expect(text, name).not.toMatch(/\bMartin\b/);
       expect(text, name).not.toMatch(/Tresor|Vault/i);

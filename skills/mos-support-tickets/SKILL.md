@@ -2,13 +2,13 @@
 name: mos-support-tickets
 description: >
   Support-Tickets in MOS lesen und Antworten vorbereiten. Use for Ticket, Helpdesk, Support.
-  Calls mos_where_is first. There is no ticket tool. Sending a reply needs an explicit yes.
+  Check menu paths with mos_discover or mos_docs_search first. There is no ticket tool. Sending a reply needs an explicit yes.
   Do not open stored credentials on a ticket.
 ---
 
 # Support und Tickets
 
-Rufe `mos_where_is` auf, bevor du einen Menüpunkt oder eine Adresse nennst. Zuerst `mos-arbeiten` beachten. Es gibt kein Ticket-Werkzeug.
+Befrage zuerst `mos_discover` oder `mos_docs_search` (danach `mos_docs_read`), um Menüpunkt und Ablauf zu belegen, bevor du einen Menüpunkt oder eine Adresse nennst. Was die Doku nicht hergibt, als «prüfen» kennzeichnen statt zu raten. Zuerst `mos-arbeiten` beachten. Es gibt kein Ticket-Werkzeug (Doku nachschlagen geht über `mos_docs_search`).
 
 Eine Antwort an die Kundschaft nur mit ausdrücklichem Ja zum gezeigten Text. Nichts löschen. Passwörter nie im Chat. HTTP 402: Modul nicht gebucht. HTTP 429: warten.
 
