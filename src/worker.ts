@@ -9,6 +9,10 @@ import { createFetchHandler } from "./app.js";
 export interface WorkerEnv extends Record<string, string | undefined> {
   MOS_API_ORIGIN?: string;
   MOS_FETCH_TIMEOUT_MS?: string;
+  /** Legacy notice headers, as on the Node server: see .env.example. */
+  MOS_SUCCESSOR_URL?: string;
+  MOS_DEPRECATION_DATE?: string;
+  MOS_SUNSET_DATE?: string;
 }
 
 let cached: ServerConfig | undefined;

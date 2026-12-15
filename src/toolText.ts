@@ -1,6 +1,6 @@
 /**
  * Tool names, titles, and descriptions as served by https://mcp.mos-systems.ch (tools/list, 2026-12-08).
- * Keep this file in sync with the live server. src/mos.test.ts compares it with test/live-tools-list.json.
+ * Keep this file in sync with the live server. src/mos.test.ts compares it with test/legacy-tools-list.json.
  */
 
 export const SERVER_INSTRUCTIONS =

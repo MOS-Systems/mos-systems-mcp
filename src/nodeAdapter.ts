@@ -1,6 +1,6 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { ServerConfig } from "./config.js";
-import { CORS_HEADERS, createFetchHandler } from "./app.js";
+import { createFetchHandler, standardHeaders } from "./app.js";
 
 /** The request body is larger than config.maxRequestBytes. */
 export class PayloadTooLargeError extends Error {
@@ -25,7 +25,7 @@ export async function handleNodeRequest(
       // Destroying the socket at once would reset it, and the client might never see the 413.
       req.resume();
       res.statusCode = 413;
-      for (const [key, value] of Object.entries(CORS_HEADERS)) res.setHeader(key, value);
+      for (const [key, value] of Object.entries(standardHeaders(config))) res.setHeader(key, value);
       res.setHeader("content-type", "application/json");
       res.setHeader("connection", "close");
       res.end(JSON.stringify({ error: "payload_too_large", maxBytes: config.maxRequestBytes }));
@@ -33,6 +33,7 @@ export async function handleNodeRequest(
     }
     if (!res.headersSent) {
       res.statusCode = 500;
+      for (const [key, value] of Object.entries(standardHeaders(config))) res.setHeader(key, value);
       res.setHeader("content-type", "application/json");
       res.end(JSON.stringify({ error: "internal_error" }));
     } else {
