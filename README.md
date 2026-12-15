@@ -326,7 +326,7 @@ Den «Entwicklermodus» braucht es laut Hilfeseite nicht mehr; andere Seiten von
 - Die Rechte einer Verbindung sind nie grösser als die des angemeldeten Benutzers und die gewährten Scopes.
 - Das Freiprofil und das Doku-Profil liefern keine Kundendaten.
 - Der Host kann Felder maskieren lassen (`X-MOS-Redact`, siehe [Host-Vorgaben](#host-vorgaben)), etwa wenn der KI-Anbieter keine Personendaten sehen soll.
-- API-Keys nie in den Chat, nie ins Repository. Ein OAuth-Token lässt sich am Widerrufs-Endpunkt `https://mos-systems.ch/api/oauth/revoke` widerrufen. Laut Moduldokumentation lassen sich verbundene KI-Apps im Developer Portal (Reiter «API-Keys», Karte «Verbundene KI-Apps») wieder trennen.
+- API-Keys nie in den Chat, nie ins Repository. Ein OAuth-Token lässt sich am Widerrufs-Endpunkt `https://mos-systems.ch/api/oauth/revoke` widerrufen. Wie sich eine verbundene KI-App in MOS wieder trennen lässt, steht in der MOS-Doku zum MCP-Server (Link am Anfang dieser README, Anmeldung nötig).
 
 ## Testen
 

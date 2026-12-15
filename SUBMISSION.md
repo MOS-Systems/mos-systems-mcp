@@ -97,7 +97,7 @@ Also offered: the resource `mos://api/openapi.json` (OpenAPI 3.1 of the MOS Publ
 - Tool names, titles and profiles match the profile metadata of the live server as of 15 December 2026 (snapshots in `test/official-profiles.json` and `test/official-free-tools.json`). `npm run compare` checks the README against these snapshots offline.
 - The seven tools of the free profile carry `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, `openWorldHint: false` and have an `outputSchema`.
 - Sign-in: OAuth 2 with PKCE (`S256`) and dynamic client registration; discovery at `https://mos-systems.ch/.well-known/oauth-protected-resource` and `https://mos-systems.ch/.well-known/oauth-authorization-server`. Alternative: a MOS API key from `https://mos-systems.ch/apps/developer`, sent as `Authorization: Bearer <key>`.
-- There are no write tools. Webhooks are managed in the MOS app (Settings, «API & Integrationen», tab «Webhooks») or through the MOS REST API, not through MCP. The server does not create, send or book invoices.
+- There are no write tools. Webhooks are managed in the MOS app or through the MOS REST API, not through MCP. The server does not create, send or book invoices.
 - The descriptions and parameter schemas of the eight tools that need sign-in were not checked over a signed-in connection; a signed-in client receives them through `tools/list`.
 - No client (Claude, Cursor / Grok Build, ChatGPT, Grok) has been tested against the server yet.
 - The form confirmation 'tested locally and in the app' has not been ticked: no client has been tested yet.
