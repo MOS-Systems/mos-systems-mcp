@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "mos-systems",
-  "version": "1.0.0",
-  "description": "Connect Grok and Cursor to MOS Systems, the Swiss business platform for SMEs. Look up customers, invoices and projects, manage webhooks and ask MOS.Answer in plain language.",
+  "version": "2.0.0",
+  "description": "Connect your AI assistant to MOS Systems, the Swiss business platform for SMEs. Look up contacts, invoices and projects, read the MOS documentation and run Swiss checks (UID, IBAN, QR reference). Read-only.",
   "author": {
     "name": "MOS Systems GmbH",
     "email": "support@mos-systems.ch",
@@ -15,7 +15,6 @@
     "mos-systems",
     "crm",
     "invoices",
-    "webhooks",
     "switzerland",
     "mcp"
   ],

@@ -1,7 +1,7 @@
 {
   "name": "mos-systems",
-  "version": "1.0.0",
-  "description": "Connect Grok and Cursor to MOS Systems, the Swiss business platform for SMEs. Look up customers, invoices and projects, manage webhooks and ask MOS.Answer in plain language.",
+  "version": "2.0.0",
+  "description": "Connect your AI assistant to MOS Systems, the Swiss business platform for SMEs. Look up contacts, invoices and projects, read the MOS documentation and run Swiss checks (UID, IBAN, QR reference). Read-only.",
   "author": {
     "name": "MOS Systems GmbH",
     "email": "support@mos-systems.ch"
@@ -13,7 +13,6 @@
     "mos-systems",
     "crm",
     "invoices",
-    "webhooks",
     "switzerland",
     "mcp"
   ],
@@ -21,25 +20,5 @@
   "skills": "./skills",
   "rules": "./rules",
   "mcpServers": "./mcp.json",
-  "variables": {
-    "type": "object",
-    "properties": {
-      "MOS_MCP_URL": {
-        "type": "string",
-        "title": "MOS MCP server URL",
-        "description": "Streamable HTTP endpoint of the MOS MCP server, including /mcp. Hosted by MOS Systems: https://mcp.mos-systems.ch/mcp",
-        "default": "https://mcp.mos-systems.ch/mcp"
-      },
-      "MOS_API_KEY": {
-        "type": "string",
-        "title": "MOS API key",
-        "description": "MOS API key (mos_live_…) from the developer portal (https://mos-systems.ch/apps/developer, login required). Sent as Authorization: Bearer and as X-MOS-API-Key. Do not commit this value."
-      }
-    },
-    "required": [
-      "MOS_MCP_URL",
-      "MOS_API_KEY"
-    ]
-  },
   "repository": "https://github.com/MOS-Systems/mos-systems-mcp"
 }
