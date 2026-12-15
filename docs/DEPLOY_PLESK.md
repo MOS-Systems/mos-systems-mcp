@@ -87,7 +87,7 @@ From this repository version the legacy server marks itself as deprecated. Nothi
 | --- | --- | --- |
 | `MOS_SUCCESSOR_URL` | `https://mos-systems.ch/mcp` | Target of `Link: rel="successor-version"` and of the link in the notice on `GET /`. Must be https (http only for localhost), without credentials, query or fragment. |
 | `MOS_DEPRECATION_DATE` | `2026-12-15` | ISO date (read as 00:00:00 UTC) or ISO UTC timestamp such as `2026-12-15T00:00:00Z`. Sent as `Deprecation: @<Unix seconds>`. |
-| `MOS_SUNSET_DATE` | empty | Optional shutdown date, same format, not earlier than `MOS_DEPRECATION_DATE` (RFC 9745 section 4). Empty means no `Sunset` header. Set it only after the owner has decided on a shutdown date. |
+| `MOS_SUNSET_DATE` | empty | Optional shutdown date, same format, not earlier than `MOS_DEPRECATION_DATE` (RFC 9745 section 4). Empty means no `Sunset` header. The owner decided on 15 December 2026 that the legacy server is shut down after 15 March 2027: set `MOS_SUNSET_DATE=2027-03-15` when this notice is deployed. |
 
 Invalid values stop the server at start with an error message, like the other variables. On Plesk, set the variables in the Node.js panel under *Environment* only if a value differs from the default; the defaults need no entry.
 

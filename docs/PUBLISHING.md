@@ -31,7 +31,7 @@ Die Doku dieses Repositorys muss zum offiziellen Server passen. `npm run compare
 <!-- legacy:start -->
 ### Legacy: Eigenbau-Server
 
-Frühere Fassungen dieser Anleitung beschrieben das Bereitstellen des Eigenbau-Servers aus `src/` unter `https://mcp.mos-systems.ch/mcp`. Dieser Server ist kein offizieller Weg mehr, wird in keinem Manifest und in keiner Einreichung genannt und bekommt keine neuen Funktionen. Betrieb und Schalter, nur für den Legacy-Server: [`DEPLOY_PLESK.md`](DEPLOY_PLESK.md). Was mit der Subdomain geschieht, ist noch nicht entschieden.
+Frühere Fassungen dieser Anleitung beschrieben das Bereitstellen des Eigenbau-Servers aus `src/` unter `https://mcp.mos-systems.ch/mcp`. Dieser Server ist kein offizieller Weg mehr, wird in keinem Manifest und in keiner Einreichung genannt und bekommt keine neuen Funktionen. Betrieb und Schalter, nur für den Legacy-Server: [`DEPLOY_PLESK.md`](DEPLOY_PLESK.md). Entschieden am 15.12.2026: Der Legacy-Server läuft für eine Übergangsfrist bis zum 15.03.2027 weiter und wird danach abgeschaltet.
 <!-- legacy:end -->
 
 ## 3. npm-Paket (optional)

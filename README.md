@@ -396,7 +396,7 @@ Nicht geprüft:
 ## Eigenbau (Legacy)
 
 <!-- legacy:start -->
-Der Code unter `src/` ist der frühere Eigenbau-Server dieses Repositorys. Er läuft unter `https://mcp.mos-systems.ch/mcp`, kennt nur den API-Key (kein OAuth) und hat andere Werkzeugnamen als der offizielle Server. Er ist kein offizieller Weg mehr und bekommt keine neuen Funktionen. Live liefert er 15 Werkzeuge; der Stand unter `src/` (mit `mos_where_is`, Ressource `mos://map`, Infoseite und korrigierter Beschriftung des Rechnungsstatus) ist dort nicht ausgeliefert, ebenso der vorbereitete Hinweis auf den Nachfolger. Was mit der Subdomain geschieht: Der Entscheid steht aus.
+Der Code unter `src/` ist der frühere Eigenbau-Server dieses Repositorys. Er läuft unter `https://mcp.mos-systems.ch/mcp`, kennt nur den API-Key (kein OAuth) und hat andere Werkzeugnamen als der offizielle Server. Er ist kein offizieller Weg mehr und bekommt keine neuen Funktionen. Live liefert er 15 Werkzeuge; der Stand unter `src/` (mit `mos_where_is`, Ressource `mos://map`, Infoseite und korrigierter Beschriftung des Rechnungsstatus) ist dort nicht ausgeliefert, ebenso der vorbereitete Hinweis auf den Nachfolger. Entschieden am 15.12.2026: Der Eigenbau läuft für eine Übergangsfrist bis zum 15.03.2027 weiter und wird danach abgeschaltet.
 
 Wer den Eigenbau nutzt, stellt auf `https://mos-systems.ch/mcp` um:
 
