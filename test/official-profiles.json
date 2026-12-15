@@ -1,0 +1,404 @@
+{
+  "source": "GET https://mos-systems.ch/mcp and https://mos-systems.ch/mcp/<profile>",
+  "note": "Public server metadata, fetched without credentials. Refresh with: node scripts/compare-live.mjs --live --update",
+  "fetchedAt": "2026-12-15",
+  "serverInfo": {
+    "name": "mos-systems",
+    "version": "1.0.0",
+    "title": "MOS Systems",
+    "websiteUrl": "https://mos-systems.ch"
+  },
+  "profiles": {
+    "full": {
+      "name": "mos-systems",
+      "title": "MOS Systems",
+      "version": "1.0.0",
+      "description": "Offizieller MCP-Server von MOS Systems: MOS-Daten, öffentliche Doku und Schweizer Prüfungen für KI-Assistenten. Nur lesend.",
+      "transport": "streamable-http",
+      "endpoint": "https://mos-systems.ch/mcp",
+      "profile": "full",
+      "profile_title": "Alle Werkzeuge",
+      "protocol_versions": [
+        "2025-11-25",
+        "2025-06-18",
+        "2025-03-26",
+        "2024-11-05"
+      ],
+      "authentication": {
+        "required": true,
+        "methods": [
+          "oauth2",
+          "api_key"
+        ],
+        "resource_metadata": "https://mos-systems.ch/.well-known/oauth-protected-resource/mcp",
+        "scopes": [
+          "contacts:read",
+          "invoices:read",
+          "projects:read",
+          "webhooks:read"
+        ]
+      },
+      "rate_limit": null,
+      "tools": [
+        {
+          "name": "mos_status",
+          "title": "MOS-Status"
+        },
+        {
+          "name": "mos_whoami",
+          "title": "Wer bin ich?"
+        },
+        {
+          "name": "mos_docs_search",
+          "title": "MOS-Doku durchsuchen"
+        },
+        {
+          "name": "mos_docs_read",
+          "title": "MOS-Doku lesen"
+        },
+        {
+          "name": "mos_discover",
+          "title": "Passendes MOS-Werkzeug finden"
+        },
+        {
+          "name": "mos_uid_check",
+          "title": "UID prüfen (CHE)"
+        },
+        {
+          "name": "mos_iban_check",
+          "title": "IBAN prüfen"
+        },
+        {
+          "name": "mos_qr_reference",
+          "title": "QR-Referenz prüfen oder bilden"
+        },
+        {
+          "name": "mos_contacts_search",
+          "title": "Kontakte suchen"
+        },
+        {
+          "name": "mos_contact_get",
+          "title": "Kontakt anzeigen"
+        },
+        {
+          "name": "mos_invoices_list",
+          "title": "Rechnungen auflisten"
+        },
+        {
+          "name": "mos_invoice_get",
+          "title": "Rechnung anzeigen"
+        },
+        {
+          "name": "mos_projects_list",
+          "title": "Projekte auflisten"
+        },
+        {
+          "name": "mos_project_get",
+          "title": "Projekt anzeigen"
+        },
+        {
+          "name": "mos_webhooks_list",
+          "title": "Webhooks auflisten"
+        }
+      ],
+      "profiles": {
+        "full": "https://mos-systems.ch/mcp",
+        "free": "https://mos-systems.ch/mcp/free",
+        "docs": "https://mos-systems.ch/mcp/docs",
+        "crm": "https://mos-systems.ch/mcp/crm",
+        "finanzen": "https://mos-systems.ch/mcp/finanzen",
+        "projekte": "https://mos-systems.ch/mcp/projekte"
+      },
+      "documentation": "https://mos-systems.ch/hilfe/dokumentation/artikel?id=mos_module%2Fmcp%2Fmodul_mcp.md"
+    },
+    "free": {
+      "name": "mos-systems",
+      "title": "MOS Systems",
+      "version": "1.0.0",
+      "description": "Offizieller MCP-Server von MOS Systems: MOS-Daten, öffentliche Doku und Schweizer Prüfungen für KI-Assistenten. Nur lesend.",
+      "transport": "streamable-http",
+      "endpoint": "https://mos-systems.ch/mcp/free",
+      "profile": "free",
+      "profile_title": "Kostenlos ohne Anmeldung",
+      "protocol_versions": [
+        "2025-11-25",
+        "2025-06-18",
+        "2025-03-26",
+        "2024-11-05"
+      ],
+      "authentication": {
+        "required": false,
+        "methods": [],
+        "resource_metadata": null,
+        "scopes": []
+      },
+      "rate_limit": {
+        "per_minute": 10,
+        "per_day": 100,
+        "scope": "ip"
+      },
+      "tools": [
+        {
+          "name": "mos_status",
+          "title": "MOS-Status"
+        },
+        {
+          "name": "mos_docs_search",
+          "title": "MOS-Doku durchsuchen"
+        },
+        {
+          "name": "mos_docs_read",
+          "title": "MOS-Doku lesen"
+        },
+        {
+          "name": "mos_discover",
+          "title": "Passendes MOS-Werkzeug finden"
+        },
+        {
+          "name": "mos_uid_check",
+          "title": "UID prüfen (CHE)"
+        },
+        {
+          "name": "mos_iban_check",
+          "title": "IBAN prüfen"
+        },
+        {
+          "name": "mos_qr_reference",
+          "title": "QR-Referenz prüfen oder bilden"
+        }
+      ],
+      "profiles": {
+        "full": "https://mos-systems.ch/mcp",
+        "free": "https://mos-systems.ch/mcp/free",
+        "docs": "https://mos-systems.ch/mcp/docs",
+        "crm": "https://mos-systems.ch/mcp/crm",
+        "finanzen": "https://mos-systems.ch/mcp/finanzen",
+        "projekte": "https://mos-systems.ch/mcp/projekte"
+      },
+      "documentation": "https://mos-systems.ch/hilfe/dokumentation/artikel?id=mos_module%2Fmcp%2Fmodul_mcp.md"
+    },
+    "docs": {
+      "name": "mos-systems",
+      "title": "MOS Systems",
+      "version": "1.0.0",
+      "description": "Offizieller MCP-Server von MOS Systems: MOS-Daten, öffentliche Doku und Schweizer Prüfungen für KI-Assistenten. Nur lesend.",
+      "transport": "streamable-http",
+      "endpoint": "https://mos-systems.ch/mcp/docs",
+      "profile": "docs",
+      "profile_title": "Dokumentation",
+      "protocol_versions": [
+        "2025-11-25",
+        "2025-06-18",
+        "2025-03-26",
+        "2024-11-05"
+      ],
+      "authentication": {
+        "required": false,
+        "methods": [],
+        "resource_metadata": null,
+        "scopes": []
+      },
+      "rate_limit": {
+        "per_minute": 30,
+        "per_day": 300,
+        "scope": "ip"
+      },
+      "tools": [
+        {
+          "name": "mos_docs_search",
+          "title": "MOS-Doku durchsuchen"
+        },
+        {
+          "name": "mos_docs_read",
+          "title": "MOS-Doku lesen"
+        },
+        {
+          "name": "mos_discover",
+          "title": "Passendes MOS-Werkzeug finden"
+        }
+      ],
+      "profiles": {
+        "full": "https://mos-systems.ch/mcp",
+        "free": "https://mos-systems.ch/mcp/free",
+        "docs": "https://mos-systems.ch/mcp/docs",
+        "crm": "https://mos-systems.ch/mcp/crm",
+        "finanzen": "https://mos-systems.ch/mcp/finanzen",
+        "projekte": "https://mos-systems.ch/mcp/projekte"
+      },
+      "documentation": "https://mos-systems.ch/hilfe/dokumentation/artikel?id=mos_module%2Fmcp%2Fmodul_mcp.md"
+    },
+    "crm": {
+      "name": "mos-systems",
+      "title": "MOS Systems",
+      "version": "1.0.0",
+      "description": "Offizieller MCP-Server von MOS Systems: MOS-Daten, öffentliche Doku und Schweizer Prüfungen für KI-Assistenten. Nur lesend.",
+      "transport": "streamable-http",
+      "endpoint": "https://mos-systems.ch/mcp/crm",
+      "profile": "crm",
+      "profile_title": "Kunden und Kontakte",
+      "protocol_versions": [
+        "2025-11-25",
+        "2025-06-18",
+        "2025-03-26",
+        "2024-11-05"
+      ],
+      "authentication": {
+        "required": true,
+        "methods": [
+          "oauth2",
+          "api_key"
+        ],
+        "resource_metadata": "https://mos-systems.ch/.well-known/oauth-protected-resource/mcp",
+        "scopes": [
+          "contacts:read"
+        ]
+      },
+      "rate_limit": null,
+      "tools": [
+        {
+          "name": "mos_whoami",
+          "title": "Wer bin ich?"
+        },
+        {
+          "name": "mos_docs_search",
+          "title": "MOS-Doku durchsuchen"
+        },
+        {
+          "name": "mos_docs_read",
+          "title": "MOS-Doku lesen"
+        },
+        {
+          "name": "mos_contacts_search",
+          "title": "Kontakte suchen"
+        },
+        {
+          "name": "mos_contact_get",
+          "title": "Kontakt anzeigen"
+        }
+      ],
+      "profiles": {
+        "full": "https://mos-systems.ch/mcp",
+        "free": "https://mos-systems.ch/mcp/free",
+        "docs": "https://mos-systems.ch/mcp/docs",
+        "crm": "https://mos-systems.ch/mcp/crm",
+        "finanzen": "https://mos-systems.ch/mcp/finanzen",
+        "projekte": "https://mos-systems.ch/mcp/projekte"
+      },
+      "documentation": "https://mos-systems.ch/hilfe/dokumentation/artikel?id=mos_module%2Fmcp%2Fmodul_mcp.md"
+    },
+    "finanzen": {
+      "name": "mos-systems",
+      "title": "MOS Systems",
+      "version": "1.0.0",
+      "description": "Offizieller MCP-Server von MOS Systems: MOS-Daten, öffentliche Doku und Schweizer Prüfungen für KI-Assistenten. Nur lesend.",
+      "transport": "streamable-http",
+      "endpoint": "https://mos-systems.ch/mcp/finanzen",
+      "profile": "finanzen",
+      "profile_title": "Rechnungen und Zahlungsprüfungen",
+      "protocol_versions": [
+        "2025-11-25",
+        "2025-06-18",
+        "2025-03-26",
+        "2024-11-05"
+      ],
+      "authentication": {
+        "required": true,
+        "methods": [
+          "oauth2",
+          "api_key"
+        ],
+        "resource_metadata": "https://mos-systems.ch/.well-known/oauth-protected-resource/mcp",
+        "scopes": [
+          "invoices:read"
+        ]
+      },
+      "rate_limit": null,
+      "tools": [
+        {
+          "name": "mos_whoami",
+          "title": "Wer bin ich?"
+        },
+        {
+          "name": "mos_uid_check",
+          "title": "UID prüfen (CHE)"
+        },
+        {
+          "name": "mos_iban_check",
+          "title": "IBAN prüfen"
+        },
+        {
+          "name": "mos_qr_reference",
+          "title": "QR-Referenz prüfen oder bilden"
+        },
+        {
+          "name": "mos_invoices_list",
+          "title": "Rechnungen auflisten"
+        },
+        {
+          "name": "mos_invoice_get",
+          "title": "Rechnung anzeigen"
+        }
+      ],
+      "profiles": {
+        "full": "https://mos-systems.ch/mcp",
+        "free": "https://mos-systems.ch/mcp/free",
+        "docs": "https://mos-systems.ch/mcp/docs",
+        "crm": "https://mos-systems.ch/mcp/crm",
+        "finanzen": "https://mos-systems.ch/mcp/finanzen",
+        "projekte": "https://mos-systems.ch/mcp/projekte"
+      },
+      "documentation": "https://mos-systems.ch/hilfe/dokumentation/artikel?id=mos_module%2Fmcp%2Fmodul_mcp.md"
+    },
+    "projekte": {
+      "name": "mos-systems",
+      "title": "MOS Systems",
+      "version": "1.0.0",
+      "description": "Offizieller MCP-Server von MOS Systems: MOS-Daten, öffentliche Doku und Schweizer Prüfungen für KI-Assistenten. Nur lesend.",
+      "transport": "streamable-http",
+      "endpoint": "https://mos-systems.ch/mcp/projekte",
+      "profile": "projekte",
+      "profile_title": "Projekte",
+      "protocol_versions": [
+        "2025-11-25",
+        "2025-06-18",
+        "2025-03-26",
+        "2024-11-05"
+      ],
+      "authentication": {
+        "required": true,
+        "methods": [
+          "oauth2",
+          "api_key"
+        ],
+        "resource_metadata": "https://mos-systems.ch/.well-known/oauth-protected-resource/mcp",
+        "scopes": [
+          "projects:read"
+        ]
+      },
+      "rate_limit": null,
+      "tools": [
+        {
+          "name": "mos_whoami",
+          "title": "Wer bin ich?"
+        },
+        {
+          "name": "mos_projects_list",
+          "title": "Projekte auflisten"
+        },
+        {
+          "name": "mos_project_get",
+          "title": "Projekt anzeigen"
+        }
+      ],
+      "profiles": {
+        "full": "https://mos-systems.ch/mcp",
+        "free": "https://mos-systems.ch/mcp/free",
+        "docs": "https://mos-systems.ch/mcp/docs",
+        "crm": "https://mos-systems.ch/mcp/crm",
+        "finanzen": "https://mos-systems.ch/mcp/finanzen",
+        "projekte": "https://mos-systems.ch/mcp/projekte"
+      },
+      "documentation": "https://mos-systems.ch/hilfe/dokumentation/artikel?id=mos_module%2Fmcp%2Fmodul_mcp.md"
+    }
+  }
+}

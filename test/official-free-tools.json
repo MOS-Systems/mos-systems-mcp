@@ -1,0 +1,1022 @@
+{
+  "source": "https://mos-systems.ch/mcp/free",
+  "method": "tools/list",
+  "note": "Fetched without credentials. Refresh with: node scripts/compare-live.mjs --live --update",
+  "fetchedAt": "2026-12-15",
+  "tools": [
+    {
+      "name": "mos_status",
+      "title": "MOS-Status",
+      "description": "Betriebszustand des MOS MCP-Servers: Version, Protokoll, Profil, Serverzeit. Ohne Anmeldung, ohne Kundendaten.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok"
+            ]
+          },
+          "server": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "protocol_version": {
+            "type": "string"
+          },
+          "profile": {
+            "type": "string"
+          },
+          "endpoint": {
+            "type": "string"
+          },
+          "authenticated": {
+            "type": "boolean"
+          },
+          "tools_available": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "time": {
+            "type": "string"
+          },
+          "timezone": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "server",
+          "version",
+          "protocol_version",
+          "profile",
+          "endpoint",
+          "authenticated",
+          "tools_available",
+          "time",
+          "timezone"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "MOS-Status",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "ch.mos-systems/scopes": [],
+        "ch.mos-systems/requires_auth": false,
+        "ch.mos-systems/overrides": {
+          "description": "Host-Vorgaben (nicht für das Modell): Kopfzeilen X-MOS-Lang, X-MOS-Redact, X-MOS-Max-Results oder params._meta[\"ch.mos-systems/overrides\"]. Vorrang: Kopfzeile vor _meta vor Werkzeug-Argument.",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "lang": {
+                "type": "string",
+                "enum": [
+                  "de",
+                  "en",
+                  "fr",
+                  "it",
+                  "sq"
+                ],
+                "description": "Sprache der Beschriftungen und Prompts"
+              },
+              "redact": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "email",
+                    "phone",
+                    "address",
+                    "vat_number",
+                    "iban",
+                    "notes"
+                  ]
+                },
+                "description": "Felder, deren Werte maskiert werden"
+              },
+              "max_results": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100,
+                "description": "Deckel für limit jedes Listenwerkzeugs"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "mos_docs_search",
+      "title": "MOS-Doku durchsuchen",
+      "description": "Volltextsuche in der öffentlichen MOS-Dokumentation (Module, Anleitungen, Rechtliches). Liefert Titel, Ausschnitt und ID für mos_docs_read.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 200,
+            "description": "Suchbegriffe, z. B. «QR-Rechnung Referenz» / search terms"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20,
+            "default": 5,
+            "description": "Anzahl Einträge (Standard 5, höchstens 20; X-MOS-Max-Results deckelt)"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 200,
+            "default": 0,
+            "description": "Startposition für das Blättern"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "group": {
+                  "type": "string"
+                },
+                "score": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "snippet": {
+                  "type": "string"
+                },
+                "uri": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "group",
+                "score",
+                "snippet",
+                "uri",
+                "url"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "query",
+          "total",
+          "limit",
+          "offset",
+          "results"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "MOS-Doku durchsuchen",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "ch.mos-systems/scopes": [],
+        "ch.mos-systems/requires_auth": false,
+        "ch.mos-systems/overrides": {
+          "description": "Host-Vorgaben (nicht für das Modell): Kopfzeilen X-MOS-Lang, X-MOS-Redact, X-MOS-Max-Results oder params._meta[\"ch.mos-systems/overrides\"]. Vorrang: Kopfzeile vor _meta vor Werkzeug-Argument.",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "lang": {
+                "type": "string",
+                "enum": [
+                  "de",
+                  "en",
+                  "fr",
+                  "it",
+                  "sq"
+                ],
+                "description": "Sprache der Beschriftungen und Prompts"
+              },
+              "redact": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "email",
+                    "phone",
+                    "address",
+                    "vat_number",
+                    "iban",
+                    "notes"
+                  ]
+                },
+                "description": "Felder, deren Werte maskiert werden"
+              },
+              "max_results": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100,
+                "description": "Deckel für limit jedes Listenwerkzeugs"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "mos_docs_read",
+      "title": "MOS-Doku lesen",
+      "description": "Eine öffentliche Doku-Seite als Markdown, seitenweise (offset/max_chars). Die ID kommt aus mos_docs_search.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "description": "Doku-ID, z. B. aus mos_docs_search"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000,
+            "default": 0,
+            "description": "Zeichen-Position, ab der gelesen wird (next_offset der vorigen Seite)"
+          },
+          "max_chars": {
+            "type": "integer",
+            "minimum": 500,
+            "maximum": 20000,
+            "default": 8000,
+            "description": "Höchstens so viele Zeichen je Seite"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string"
+          },
+          "uri": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "markdown": {
+            "type": "string"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "next_offset": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "total_chars": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "updated_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "group",
+          "uri",
+          "url",
+          "markdown",
+          "offset",
+          "next_offset",
+          "total_chars",
+          "updated_at"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "MOS-Doku lesen",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "ch.mos-systems/scopes": [],
+        "ch.mos-systems/requires_auth": false,
+        "ch.mos-systems/overrides": {
+          "description": "Host-Vorgaben (nicht für das Modell): Kopfzeilen X-MOS-Lang, X-MOS-Redact, X-MOS-Max-Results oder params._meta[\"ch.mos-systems/overrides\"]. Vorrang: Kopfzeile vor _meta vor Werkzeug-Argument.",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "lang": {
+                "type": "string",
+                "enum": [
+                  "de",
+                  "en",
+                  "fr",
+                  "it",
+                  "sq"
+                ],
+                "description": "Sprache der Beschriftungen und Prompts"
+              },
+              "redact": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "email",
+                    "phone",
+                    "address",
+                    "vat_number",
+                    "iban",
+                    "notes"
+                  ]
+                },
+                "description": "Felder, deren Werte maskiert werden"
+              },
+              "max_results": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100,
+                "description": "Deckel für limit jedes Listenwerkzeugs"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "mos_discover",
+      "title": "Passendes MOS-Werkzeug finden",
+      "description": "Beschreibe eine Aufgabe in Worten — liefert passende MOS-Werkzeuge (mit Verfügbarkeit in dieser Verbindung), Prompts, Module und Doku-Seiten. Lokal, ohne KI-Anbieter.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "task": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500,
+            "description": "Aufgabe, z. B. «Welche Rechnungen sind überfällig?»"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10,
+            "default": 5,
+            "description": "Höchstens so viele Doku-Treffer"
+          }
+        },
+        "required": [
+          "task"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "task": {
+            "type": "string"
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "available": {
+                  "type": "boolean"
+                },
+                "required_scopes": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "endpoints": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "name",
+                "title",
+                "reason",
+                "available",
+                "required_scopes",
+                "endpoints"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "prompts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "resources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "modules": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "docs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "uri": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "uri"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "hint": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "task",
+          "tools",
+          "prompts",
+          "resources",
+          "modules",
+          "docs",
+          "hint"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Passendes MOS-Werkzeug finden",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "ch.mos-systems/scopes": [],
+        "ch.mos-systems/requires_auth": false,
+        "ch.mos-systems/overrides": {
+          "description": "Host-Vorgaben (nicht für das Modell): Kopfzeilen X-MOS-Lang, X-MOS-Redact, X-MOS-Max-Results oder params._meta[\"ch.mos-systems/overrides\"]. Vorrang: Kopfzeile vor _meta vor Werkzeug-Argument.",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "lang": {
+                "type": "string",
+                "enum": [
+                  "de",
+                  "en",
+                  "fr",
+                  "it",
+                  "sq"
+                ],
+                "description": "Sprache der Beschriftungen und Prompts"
+              },
+              "redact": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "email",
+                    "phone",
+                    "address",
+                    "vat_number",
+                    "iban",
+                    "notes"
+                  ]
+                },
+                "description": "Felder, deren Werte maskiert werden"
+              },
+              "max_results": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100,
+                "description": "Deckel für limit jedes Listenwerkzeugs"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "mos_uid_check",
+      "title": "UID prüfen (CHE)",
+      "description": "Prüft eine Schweizer Unternehmens-Identifikationsnummer (CHE-123.456.788): Format, Prüfziffer MOD 11 (eCH-0097), MWST-/HR-Zusatz. Offline — kein Registerabgleich.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "uid": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "description": "z. B. CHE-123.456.788 MWST"
+          }
+        },
+        "required": [
+          "uid"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "valid": {
+            "type": "boolean"
+          },
+          "uid": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "uid_formatted": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "vat_suffix": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "commercial_register_suffix": {
+            "type": "boolean"
+          },
+          "check_digit_expected": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "check_digit_given": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "format",
+              "check_digit",
+              "unassignable_check_digit",
+              null
+            ]
+          },
+          "registry_checked": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "valid",
+          "uid",
+          "uid_formatted",
+          "vat_suffix",
+          "commercial_register_suffix",
+          "check_digit_expected",
+          "check_digit_given",
+          "reason",
+          "registry_checked"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "UID prüfen (CHE)",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "ch.mos-systems/scopes": [],
+        "ch.mos-systems/requires_auth": false,
+        "ch.mos-systems/overrides": {
+          "description": "Host-Vorgaben (nicht für das Modell): Kopfzeilen X-MOS-Lang, X-MOS-Redact, X-MOS-Max-Results oder params._meta[\"ch.mos-systems/overrides\"]. Vorrang: Kopfzeile vor _meta vor Werkzeug-Argument.",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "lang": {
+                "type": "string",
+                "enum": [
+                  "de",
+                  "en",
+                  "fr",
+                  "it",
+                  "sq"
+                ],
+                "description": "Sprache der Beschriftungen und Prompts"
+              },
+              "redact": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "email",
+                    "phone",
+                    "address",
+                    "vat_number",
+                    "iban",
+                    "notes"
+                  ]
+                },
+                "description": "Felder, deren Werte maskiert werden"
+              },
+              "max_results": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100,
+                "description": "Deckel für limit jedes Listenwerkzeugs"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "mos_iban_check",
+      "title": "IBAN prüfen",
+      "description": "Prüft eine IBAN (Länderlänge, MOD 97) und erkennt QR-IBAN (IID 30000–31999, verlangt eine QR-Referenz).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "iban": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "IBAN, mit oder ohne Leerzeichen"
+          }
+        },
+        "required": [
+          "iban"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "valid": {
+            "type": "boolean"
+          },
+          "iban": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "iban_formatted": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "country": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "length": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "expected_length": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "is_qr_iban": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "format",
+              "unknown_country",
+              "length",
+              "checksum",
+              null
+            ]
+          }
+        },
+        "required": [
+          "valid",
+          "iban",
+          "iban_formatted",
+          "country",
+          "length",
+          "expected_length",
+          "is_qr_iban",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "IBAN prüfen",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "ch.mos-systems/scopes": [],
+        "ch.mos-systems/requires_auth": false,
+        "ch.mos-systems/overrides": {
+          "description": "Host-Vorgaben (nicht für das Modell): Kopfzeilen X-MOS-Lang, X-MOS-Redact, X-MOS-Max-Results oder params._meta[\"ch.mos-systems/overrides\"]. Vorrang: Kopfzeile vor _meta vor Werkzeug-Argument.",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "lang": {
+                "type": "string",
+                "enum": [
+                  "de",
+                  "en",
+                  "fr",
+                  "it",
+                  "sq"
+                ],
+                "description": "Sprache der Beschriftungen und Prompts"
+              },
+              "redact": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "email",
+                    "phone",
+                    "address",
+                    "vat_number",
+                    "iban",
+                    "notes"
+                  ]
+                },
+                "description": "Felder, deren Werte maskiert werden"
+              },
+              "max_results": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100,
+                "description": "Deckel für limit jedes Listenwerkzeugs"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "mos_qr_reference",
+      "title": "QR-Referenz prüfen oder bilden",
+      "description": "QR-Rechnung: prüft eine QR-Referenz (27 Ziffern, MOD 10 rekursiv) oder SCOR/RF-Referenz (ISO 11649) — oder bildet sie aus einer Belegnummer (mode=create, type=QRR|SCOR, source).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "validate",
+              "create"
+            ],
+            "default": "validate"
+          },
+          "reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Zu prüfende Referenz (mode=validate)"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "QRR",
+              "SCOR"
+            ],
+            "description": "Referenztyp (mode=create)"
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "Belegnummer, aus der die Referenz gebildet wird (mode=create)"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "validate",
+              "create"
+            ]
+          },
+          "valid": {
+            "type": "boolean"
+          },
+          "type": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "QRR",
+              "SCOR",
+              null
+            ]
+          },
+          "reference": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reference_formatted": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "format",
+              "check_digit",
+              "empty_source",
+              null
+            ]
+          }
+        },
+        "required": [
+          "mode",
+          "valid",
+          "type",
+          "reference",
+          "reference_formatted",
+          "truncated",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "QR-Referenz prüfen oder bilden",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "ch.mos-systems/scopes": [],
+        "ch.mos-systems/requires_auth": false,
+        "ch.mos-systems/overrides": {
+          "description": "Host-Vorgaben (nicht für das Modell): Kopfzeilen X-MOS-Lang, X-MOS-Redact, X-MOS-Max-Results oder params._meta[\"ch.mos-systems/overrides\"]. Vorrang: Kopfzeile vor _meta vor Werkzeug-Argument.",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "lang": {
+                "type": "string",
+                "enum": [
+                  "de",
+                  "en",
+                  "fr",
+                  "it",
+                  "sq"
+                ],
+                "description": "Sprache der Beschriftungen und Prompts"
+              },
+              "redact": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "email",
+                    "phone",
+                    "address",
+                    "vat_number",
+                    "iban",
+                    "notes"
+                  ]
+                },
+                "description": "Felder, deren Werte maskiert werden"
+              },
+              "max_results": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100,
+                "description": "Deckel für limit jedes Listenwerkzeugs"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
