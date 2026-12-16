@@ -26,12 +26,12 @@ curl -s https://mos-systems.ch/mcp/free \
 curl -s https://mos-systems.ch/.well-known/oauth-protected-resource
 ```
 
-Die Doku dieses Repositorys muss zum offiziellen Server passen. `npm run compare` vergleicht die README offline mit den Snapshots `test/official-profiles.json` und `test/official-free-tools.json`. `npm run compare:live` holt ohne Zugangsdaten die Metadaten der sechs Profile sowie `initialize` und `tools/list` von `https://mos-systems.ch/mcp/free` und vergleicht sie mit den Snapshots; `node scripts/compare-live.mjs --live --update` schreibt die Snapshots neu. Ändert sich der offizielle Server, zuerst die Snapshots, dann README, Skills und Manifeste nachführen.
+Die Doku dieses Repositorys muss zum offiziellen Server passen. `npm run compare` vergleicht die README offline mit den Snapshots `test/official-profiles.json` und `test/official-free-tools.json`. `npm run compare:live` holt ohne Zugangsdaten die Metadaten der sechs Profile sowie `initialize` und `tools/list` von `https://mos-systems.ch/mcp/free` und vergleicht sie mit den Snapshots; `node scripts/compare-live.mjs --live --update` schreibt die Snapshots neu. Ändert sich der offizielle Server, zuerst die Snapshots, dann README, Skills und Manifeste nachführen. `npm run smoke:live` prüft zusätzlich den offiziellen MCP-SDK-Client gegen die Live-Endpunkte (siehe [`SMOKE.md`](SMOKE.md)); das Skript läuft nicht in CI, weil das Freiprofil je IP begrenzt ist.
 
 <!-- legacy:start -->
 ### Legacy: Eigenbau-Server
 
-Frühere Fassungen dieser Anleitung beschrieben das Bereitstellen des Eigenbau-Servers aus `src/` unter `https://mcp.mos-systems.ch/mcp`. Dieser Server ist kein offizieller Weg mehr, wird in keinem Manifest und in keiner Einreichung genannt und bekommt keine neuen Funktionen. Betrieb und Schalter, nur für den Legacy-Server: [`DEPLOY_PLESK.md`](DEPLOY_PLESK.md). Entschieden am 15.12.2026: Der Legacy-Server läuft für eine Übergangsfrist bis zum 15.03.2027 weiter und wird danach abgeschaltet.
+Frühere Fassungen dieser Anleitung beschrieben das Bereitstellen des Eigenbau-Servers aus `src/` unter `https://mcp.mos-systems.ch/mcp`. Dieser Server ist kein offizieller Weg mehr, wird in keinem Manifest und in keiner Einreichung genannt und bekommt keine neuen Funktionen. Betrieb und Schalter, nur für den Legacy-Server: [`DEPLOY_PLESK.md`](DEPLOY_PLESK.md). Entschieden am 15.12.2026: Der Legacy-Server läuft für eine Übergangsfrist bis zum 15.03.2027 weiter und wird danach abgeschaltet. Der Veraltet-Hinweis (Variante A, `Sunset` 15.03.2027) ist am 16.12.2026 zur Auslieferung freigegeben. Ein Merge nach `main` schaltet ihn nicht live; das tut nur jemand mit Zugang zum Plesk-Panel, wie in `DEPLOY_PLESK.md` beschrieben.
 <!-- legacy:end -->
 
 ## 3. npm-Paket (optional)
@@ -42,7 +42,23 @@ Das Verzeichnis braucht kein npm-Paket, solange `server.json` einen Eintrag unte
 
 Datei: `server.json` (Schema `https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json`). Name: `ch.mos-systems/mcp`, Version `2.0.0`. Die Beschreibung ist höchstens 100 Zeichen lang (aktuell 97). Zwei Fernverbindungen: `https://mos-systems.ch/mcp` (Anmeldung mit OAuth) und `https://mos-systems.ch/mcp/free` (ohne Anmeldung). Es gibt keinen `Authorization`-Header im Eintrag; die Anmeldung läuft über OAuth, den API-Key beschreibt die README.
 
-Der Namensraum `ch.mos-systems` wird über die Domain nachgewiesen (DNS-TXT-Eintrag `v=MCPv1; k=ed25519; p=…` am Hauptnamen `mos-systems.ch`, seit 16.12.2026 gesetzt). Der private Schlüssel liegt ausserhalb des Repositorys und wird nie eingecheckt.
+`server.json` (`name`) und `package.json` (`mcpName`) heissen beide `ch.mos-systems/mcp`. Das ist die Reverse-DNS-Form von `mos-systems.ch`: der Namensraum `ch.mos-systems`, der Servername `mcp`. Die Registry verlangt für einen Nachweis über die Domain genau diese Form (in der Doku `com.example.*/*`).
+
+Der Nachweis ist ein DNS-TXT-Eintrag auf dem Apex, nicht unter einem Selektor. Quelle: <https://modelcontextprotocol.io/registry/authentication> (abgerufen am 16.12.2026). Ein Eintrag unter `_mcp-auth.mos-systems.ch` oder `_mcp-registry.mos-systems.ch` wird nicht gelesen. Ein zweiter, veralteter `v=MCPv1`-Eintrag auf dem Apex wird zuerst geprüft und lässt die Anmeldung scheitern; der alte Eintrag muss dann weg.
+
+| Feld | Wert |
+| --- | --- |
+| Name / Host | `@` (Apex `mos-systems.ch.`, nicht ein Selektor) |
+| Typ | `TXT` |
+| Wert | `v=MCPv1; k=ed25519; p=<öffentlicher Ed25519-Schlüssel, Base64 der 32 Byte>` |
+
+Form, wie die Doku sie ausgibt: `mos-systems.ch. IN TXT "v=MCPv1; k=ed25519; p=<Base64>"`. Der Wert `p` ist der öffentliche Schlüssel zum privaten Schlüssel, der ausserhalb des Repositorys liegt und nie eingecheckt wird. Diese Änderung setzt keinen DNS-Eintrag und erzeugt keinen neuen Schlüssel. Am 16.12.2026 lieferte `dig +short TXT mos-systems.ch` bereits einen Eintrag dieser Form und keinen Eintrag auf den beiden Selektoren:
+
+```text
+v=MCPv1; k=ed25519; p=yvCQLUqUm5RbYOy8DYgo0Xqc3Oy5f9dLAn+UTo0JN4E=
+```
+
+Das ist der Eintrag, den die Registry liest. Ihn nicht durch einen zweiten ersetzen, solange der dazu passende private Schlüssel derjenige ist, mit dem veröffentlicht wird.
 
 ```bash
 mcp-publisher validate server.json

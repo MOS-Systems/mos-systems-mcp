@@ -1,16 +1,19 @@
+import { readFileSync } from "node:fs";
 import { request as httpRequest, type IncomingHttpHeaders } from "node:http";
 import type { AddressInfo } from "node:net";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { describe, expect, it, vi } from "vitest";
 import { CORS_HEADERS, createFetchHandler, DEPRECATION_INFO_URL } from "./app.js";
-import { ConfigError, DEFAULT_SUCCESSOR_URL, loadConfig } from "./config.js";
+import { ConfigError, DEFAULT_SUCCESSOR_URL, DEFAULT_SUNSET_DATE, loadConfig } from "./config.js";
 import { infoPage } from "./infoPage.js";
 import { startHttpServer } from "./nodeAdapter.js";
 import { SERVER_VERSION } from "./server.js";
 
 /**
- * Legacy notice (option A, prepared, not deployed): every HTTP response of this former
- * self-built server says that it is deprecated and points to https://mos-systems.ch/mcp.
+ * Legacy notice (variant A, approved for delivery on 16 December 2026): every HTTP response
+ * of this former self-built server says that it is deprecated, points to
+ * https://mos-systems.ch/mcp, and carries Sunset for 15 March 2027 unless MOS_SUNSET_DATE
+ * is set to an empty string. The live host is updated by hand; see docs/DEPLOY_PLESK.md.
  * No network: the MOS origin is a closed local port and no test calls a tool.
  */
 
@@ -22,6 +25,8 @@ function config(extra: Record<string, string> = {}) {
 
 /** 15 December 2026, 00:00:00 UTC. */
 const DEFAULT_DEPRECATION = "@1797292800";
+/** 15 March 2027, 00:00:00 UTC, the approved shutdown date. */
+const DEFAULT_SUNSET = "Mon, 15 Mar 2027 00:00:00 GMT";
 const SUCCESSOR_LINK = '<https://mos-systems.ch/mcp>; rel="successor-version"';
 const DEPRECATION_LINK = '<https://github.com/MOS-Systems/mos-systems-mcp#eigenbau-legacy>; rel="deprecation"; type="text/html"';
 /** IMF-fixdate as required for HTTP-date (RFC 9110 section 5.6.7), always GMT. */
@@ -42,13 +47,17 @@ function initializeRequest(): Request {
   });
 }
 
-function expectLegacyHeaders(headers: Headers): void {
+function expectLegacyHeaders(headers: Headers, sunset: string | null = DEFAULT_SUNSET): void {
   expect(headers.get("deprecation")).toBe(DEFAULT_DEPRECATION);
   expect(headers.get("deprecation")).toMatch(/^@\d+$/);
   const link = headers.get("link") ?? "";
   expect(link).toContain(SUCCESSOR_LINK);
   expect(link).toContain(DEPRECATION_LINK);
-  expect(headers.get("sunset")).toBeNull();
+  if (sunset === null) expect(headers.get("sunset")).toBeNull();
+  else {
+    expect(headers.get("sunset")).toBe(sunset);
+    expect(headers.get("sunset")).toMatch(HTTP_DATE);
+  }
   expect(headers.get("access-control-expose-headers")).toBe(
     "Mcp-Session-Id, MCP-Protocol-Version, Deprecation, Link, Sunset",
   );
@@ -84,14 +93,16 @@ describe("legacy notice headers (fetch handler: Worker, Vercel and Node)", () =>
     expect(SERVER_VERSION).toBe("1.0.0");
   });
 
-  it("send Sunset only when MOS_SUNSET_DATE is set, as a valid HTTP-date", async () => {
-    const handler = createFetchHandler(config({ MOS_SUNSET_DATE: "2027-03-15" }));
-    const response = await handler(new Request("http://127.0.0.1/health"));
+  it("send Sunset for 15 March 2027 by default, and omit it when MOS_SUNSET_DATE is empty", async () => {
+    const response = await createFetchHandler(config())(new Request("http://127.0.0.1/health"));
     const sunset = response.headers.get("sunset");
-    expect(sunset).toBe("Mon, 15 Mar 2027 00:00:00 GMT");
-    expect(sunset).toMatch(HTTP_DATE);
+    expect(sunset).toBe(DEFAULT_SUNSET);
     expect(Date.parse(sunset!)).toBe(Date.UTC(2027, 2, 15));
-    expect(response.headers.get("deprecation")).toBe(DEFAULT_DEPRECATION);
+    expect(config().legacyNotice.sunsetAt).toBe(Date.UTC(2027, 2, 15));
+    expect(DEFAULT_SUNSET_DATE).toBe("2027-03-15");
+
+    const omitted = await createFetchHandler(config({ MOS_SUNSET_DATE: "" }))(new Request("http://127.0.0.1/health"));
+    expectLegacyHeaders(omitted.headers, null);
   });
 
   it("take MOS_DEPRECATION_DATE and MOS_SUCCESSOR_URL from the environment", async () => {
@@ -168,13 +179,36 @@ describe("info page on GET /", () => {
     expect(html).toContain("https://mos-systems.ch/mcp/free");
     expect(html).toContain(`href="${DEPRECATION_INFO_URL}"`);
     expect(html).toContain("OAuth");
-    // No shutdown date on the page, and still no scripts or external resources.
-    expect(html).not.toMatch(/abgeschaltet|Abschalt|shut ?down|sunset/i);
+    expect(html).toContain("Abschaltung: nach dem 15.03.2027 (00:00:00 UTC).");
+    expect(html).toContain("Shutdown: after 15 March 2027 (00:00:00 UTC).");
     expect(html).not.toMatch(/<script|<iframe|<img|<link|<form|\bsrc=|@import|url\(/i);
     expect(response.headers.get("content-security-policy")).toBe(
       "default-src 'none'; style-src 'unsafe-inline'; img-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
     );
     expect(html).not.toContain("ß");
+  });
+
+  it("names no shutdown date when MOS_SUNSET_DATE is empty", async () => {
+    const response = await createFetchHandler(config({ MOS_SUNSET_DATE: "" }))(new Request("http://127.0.0.1/"));
+    const html = await response.text();
+    expect(html).toContain("Dieser Server ist der frühere Eigenbau (Legacy) und veraltet.");
+    expect(html).not.toMatch(/Abschaltung|Shutdown|abgeschaltet|shut ?down/i);
+    expect(response.headers.get("sunset")).toBeNull();
+  });
+});
+
+describe("pending deploy of the legacy notice", () => {
+  it("stays filled until the live host serves variant A and compare:live matches", () => {
+    const pending = JSON.parse(readFileSync(new URL("../test/pending-deploy.json", import.meta.url), "utf8")) as {
+      host: string;
+      variant: string;
+      sunset: string;
+      changed: Record<string, { paths: string[] }>;
+    };
+    expect(pending.host).toBe("https://mcp.mos-systems.ch");
+    expect(pending.variant).toBe("A");
+    expect(pending.sunset).toBe("2027-03-15");
+    expect(pending.changed["legacy-notice"]?.paths).toEqual(["Deprecation", "Link", "Sunset", "GET /"]);
   });
 });
 
@@ -237,7 +271,7 @@ describe("legacy notice headers on the Node server (Plesk, Vercel)", () => {
       expect(answer.headers.deprecation).toBe(DEFAULT_DEPRECATION);
       expect(answer.headers.link).toContain(SUCCESSOR_LINK);
       expect(answer.headers.link).toContain(DEPRECATION_LINK);
-      expect(answer.headers.sunset).toBeUndefined();
+      expect(answer.headers.sunset).toBe(DEFAULT_SUNSET);
       expect(answer.headers["access-control-allow-origin"]).toBe("*");
       expect(answer.headers["access-control-expose-headers"]).toContain("Deprecation, Link, Sunset");
     } finally {

@@ -24,8 +24,42 @@ export const INFO_PAGE_HEADERS: Record<string, string> = {
   "cache-control": "public, max-age=300",
 };
 
-export function infoPage(version: string, successorUrl: string = DEFAULT_SUCCESSOR_URL): string {
+const MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+/** German date (15.03.2027) and English date (15 March 2027), both in UTC. */
+function sunsetDates(sunsetAt: number): { de: string; en: string } {
+  const date = new Date(sunsetAt);
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return {
+    de: `${pad(date.getUTCDate())}.${pad(date.getUTCMonth() + 1)}.${date.getUTCFullYear()}`,
+    en: `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`,
+  };
+}
+
+export function infoPage(version: string, successorUrl: string = DEFAULT_SUCCESSOR_URL, sunsetAt?: number): string {
   const successor = escapeHtml(successorUrl);
+  const shutdown =
+    sunsetAt === undefined
+      ? ""
+      : (() => {
+          const dates = sunsetDates(sunsetAt);
+          return `<p>Abschaltung: nach dem ${dates.de} (00:00:00 UTC). Bis dahin bleibt dieser Server erreichbar.</p>
+<p lang="en">Shutdown: after ${dates.en} (00:00:00 UTC). This server stays reachable until then.</p>
+`;
+        })();
   return `<!doctype html>
 <html lang="de">
 <head>
@@ -51,7 +85,7 @@ footer{margin-top:2rem;font-size:.875rem;color:#555}
 <h2 id="veraltet-titel">Veraltet / Deprecated</h2>
 <p><strong>Dieser Server ist der frühere Eigenbau (Legacy) und veraltet.</strong> Der offizielle MCP-Server von MOS Systems ist <a href="${successor}">${successor}</a> (Anmeldung mit OAuth oder API-Key). Ohne Anmeldung: <a href="${OFFICIAL_FREE_URL}">${OFFICIAL_FREE_URL}</a>. Die Werkzeugnamen unterscheiden sich; die Zuordnung steht in der <a href="${REPOSITORY_LEGACY}">README des Repos</a>.</p>
 <p lang="en"><strong>This server is the former self-built (legacy) server and is deprecated.</strong> The official MOS Systems MCP server is <a href="${successor}">${successor}</a> (sign in with OAuth or an API key). Without sign-in: <a href="${OFFICIAL_FREE_URL}">${OFFICIAL_FREE_URL}</a>. The tool names differ; the mapping is in the <a href="${REPOSITORY_LEGACY}">repository README</a>.</p>
-</section>
+${shutdown}</section>
 <p>Model-Context-Protocol-Server für <a href="${WEBSITE}">MOS Systems</a>, die Schweizer Business-Plattform für KMU. KI-Assistenten lesen damit Kunden, Rechnungen und Projekte, verwalten Webhooks und fragen MOS.Answer, mit dem eigenen MOS-API-Schlüssel.</p>
 <p lang="en">Model Context Protocol server for <a href="${WEBSITE}">MOS Systems</a>, the Swiss business platform for SMEs. AI assistants use it to read customers, invoices and projects, manage webhooks and ask MOS.Answer, with your own MOS API key.</p>
 

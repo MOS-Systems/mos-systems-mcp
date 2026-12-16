@@ -67,7 +67,10 @@ export function createFetchHandler(
     }
 
     if ((request.method === "GET" || request.method === "HEAD") && url.pathname === "/") {
-      const page = request.method === "GET" ? infoPage(SERVER_VERSION, config.legacyNotice.successorUrl) : null;
+      const page =
+        request.method === "GET"
+          ? infoPage(SERVER_VERSION, config.legacyNotice.successorUrl, config.legacyNotice.sunsetAt)
+          : null;
       return withCors(new Response(page, { status: 200, headers: INFO_PAGE_HEADERS }));
     }
 
