@@ -2,17 +2,17 @@
 name: mos-buchhaltung
 description: >
   Buchhaltung, MWST, Journal, Kontenplan und Berichte in MOS finden. Use for Buchhaltung,
-  MWST, Journal, Bilanz, Kontenplan. Calls mos_where_is first. Booking needs an explicit yes.
+  MWST, Journal, Bilanz, Kontenplan. Checks mos_discover or mos_docs_search first. Booking in the app needs an explicit yes.
   Does not replace an accountant. Nothing is deleted.
 ---
 
 # Buchhaltung
 
-Rufe `mos_where_is` auf, bevor du einen Menüpunkt oder eine Adresse nennst. Zuerst `mos-arbeiten` beachten. Der Assistent ersetzt weder Buchhaltung noch Treuhand. Zahlen kommen aus MOS und sind von der Person zu prüfen. Keine Steuer- oder Rechtsberatung.
+Befrage zuerst `mos_discover` oder `mos_docs_search` (danach `mos_docs_read`), um Menüpunkt und Ablauf zu belegen, bevor du einen Menüpunkt oder eine Adresse nennst; was die Doku nicht hergibt, als «prüfen» kennzeichnen statt zu raten. Zuerst `mos-arbeiten` beachten. Der Assistent ersetzt weder Buchhaltung noch Treuhand. Zahlen kommen aus MOS und sind von der Person zu prüfen. Keine Steuer- oder Rechtsberatung.
 
-Nichts buchen ohne ausdrückliches Ja. Nichts endgültig löschen. Passwörter nie im Chat. HTTP 402: Modul nicht gebucht, nichts aktivieren. HTTP 429: warten.
+Alle MCP-Werkzeuge lesen nur. Nichts buchen ohne ausdrückliches Ja. Nichts endgültig löschen. Passwörter nie im Chat. HTTP 402: Modul nicht gebucht, nichts aktivieren. HTTP 429: warten.
 
-Es gibt kein Werkzeug für die Buchhaltung. Offene Debitoren kann `mos_list_invoices` mit Status `1` oder `3` zeigen (Skill `mos-offerten-rechnungen`).
+Es gibt kein Werkzeug für die Buchhaltung. Offene Debitoren kann `mos_invoices_list` zeigen (Filter und Blättern laut Werkzeugschema; Status 1 offen, 3 teilweise bezahlt und 4 überfällig laut MOS-REST-API, nicht über eine angemeldete Verbindung getestet; Skill `mos-offerten-rechnungen`).
 
 ## Wo es liegt
 

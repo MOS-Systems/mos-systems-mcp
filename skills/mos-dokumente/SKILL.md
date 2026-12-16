@@ -2,13 +2,13 @@
 name: mos-dokumente
 description: >
   Dokumente und Signaturen in MOS finden. Use for Dokument, Datei, Signatur, OCR, Aktenschrank.
-  Calls mos_where_is first. There is no document tool. Signing and sharing need an explicit yes.
+  Checks mos_discover or mos_docs_search first. There is no document tool. Signing and sharing need an explicit yes.
   Documents are not deleted.
 ---
 
 # Dokumente
 
-Rufe `mos_where_is` auf, bevor du einen Menüpunkt oder eine Adresse nennst. Zuerst `mos-arbeiten` beachten. Es gibt kein Dokument-Werkzeug.
+Befrage zuerst `mos_discover` oder `mos_docs_search` (danach `mos_docs_read`), um Menüpunkt und Ablauf zu belegen, bevor du einen Menüpunkt oder eine Adresse nennst; was die Doku nicht hergibt, als «prüfen» kennzeichnen statt zu raten. Zuerst `mos-arbeiten` beachten. Es gibt kein Dokument-Werkzeug.
 
 Nichts signieren, teilen oder löschen ohne ausdrückliches Ja. Passwörter nie im Chat und nicht in Dokumente schreiben. HTTP 402: Modul nicht gebucht. HTTP 429: warten.
 

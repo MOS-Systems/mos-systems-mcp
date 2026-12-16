@@ -1,8 +1,8 @@
 {
   "name": "mos-systems-mcp",
-  "mcpName": "io.github.mos-systems/mos-systems-mcp",
-  "version": "1.0.0",
-  "description": "Connect Grok and Cursor to MOS Systems, the Swiss business platform for SMEs. Look up customers, invoices and projects, manage webhooks and ask MOS.Answer in plain language.",
+  "mcpName": "ch.mos-systems/mcp",
+  "version": "2.0.0",
+  "description": "Docs, plugin manifests and skills for the official MOS Systems MCP server (https://mos-systems.ch/mcp): look up contacts, invoices and projects, read the MOS documentation, Swiss checks (UID, IBAN, QR reference), read-only. The code under src/ is a legacy self-host server.",
   "type": "module",
   "license": "MIT",
   "author": "MOS Systems GmbH <support@mos-systems.ch>",
@@ -14,7 +14,6 @@
     "cursor",
     "crm",
     "invoicing",
-    "webhooks",
     "swiss",
     "sme",
     "mos-systems"

@@ -1,14 +1,14 @@
 ---
 name: mos-nachrichten
 description: >
-  Team-Chat und Anrufe in MOS. Use for Nachricht, Team-Chat, Anruf. Calls mos_where_is first.
+  Team-Chat und Anrufe in MOS. Use for Nachricht, Team-Chat, Anruf. Checks mos_discover or mos_docs_search first.
   There is no messaging tool. Sending needs an explicit yes to the exact text. Opening a
   conversation can mark it as read.
 ---
 
 # Nachrichten
 
-Rufe `mos_where_is` auf, bevor du einen Menüpunkt oder eine Adresse nennst. Zuerst `mos-arbeiten` beachten. Es gibt kein Nachrichten-Werkzeug.
+Befrage zuerst `mos_discover` oder `mos_docs_search` (danach `mos_docs_read`), um Menüpunkt und Ablauf zu belegen, bevor du einen Menüpunkt oder eine Adresse nennst; was die Doku nicht hergibt, als «prüfen» kennzeichnen statt zu raten. Zuerst `mos-arbeiten` beachten. Es gibt kein Nachrichten-Werkzeug.
 
 Eine Nachricht nur mit ausdrücklichem Ja zu genau diesem Text und dieser Unterhaltung senden. Nichts löschen. Passwörter nie im Chat. HTTP 402: Modul nicht gebucht, nichts aktivieren. HTTP 429: warten.
 

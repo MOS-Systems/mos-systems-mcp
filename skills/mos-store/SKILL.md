@@ -2,13 +2,13 @@
 name: mos-store
 description: >
   Module im MOS Store finden, vergleichen und erklären. Use for Store, Modul finden, Preis,
-  Aktivieren. Calls mos_where_is first. Activating or fetching a module bills the company and
+  Aktivieren. Check menu paths with mos_discover or mos_docs_search first. Activating or fetching a module bills the company and
   needs an explicit yes. Read prices from the screen, never from memory.
 ---
 
 # MOS Store
 
-Rufe `mos_where_is` auf, bevor du einen Menüpunkt oder eine Adresse nennst. Zuerst `mos-arbeiten` beachten. Gebuchte Module, Zahlung und Aktivierungsfrist: Skill `mos-lizenzen`. Jede Buchung kostet Geld und braucht ausdrückliches Ja.
+Befrage zuerst `mos_discover` oder `mos_docs_search` (danach `mos_docs_read`), um Menüpunkt und Ablauf zu belegen, bevor du einen Menüpunkt oder eine Adresse nennst. Was die Doku nicht hergibt, als «prüfen» kennzeichnen statt zu raten. Zuerst `mos-arbeiten` beachten. Gebuchte Module, Zahlung und Aktivierungsfrist: Skill `mos-lizenzen`. Jede Buchung kostet Geld und braucht ausdrückliches Ja.
 
 «Aktivieren» und «Holen» nicht anklicken ohne Ja. Passwörter und Kartendaten nie im Chat. HTTP 402 an anderer Stelle heisst meist: Modul nicht gebucht. Das Modul zeigen, nicht aktivieren. HTTP 429: zwischen den Seiten 30 bis 45 Sekunden warten.
 
@@ -26,7 +26,7 @@ Das Detail eines Moduls öffnet sich als Fenster, ohne eigene Adresse, schliesse
 2. Mit Suche oder Kategorien schauen. Zwischen den Seiten warten.
 3. Pro Modul abschreiben: Name, Anbieter, Preis genau wie angezeigt, Reifegrad, Lizenz, was es kann. Hinweise wie «ohne Support-Zusage» oder «für Neukunden nicht erhältlich» mitnennen.
 4. Eine kurze Tabelle: Modul, Preis, Reifegrad, wofür. Was das Fenster nicht zeigt, als «nicht angegeben» kennzeichnen. Keine Preise aus dem Gedächtnis, keine Rabatte versprechen.
-5. Prüfen, ob es schon gebucht ist («Aktiv», «Öffnen», «Aktiv · Aktivierungsfrist» oder «Meine Lizenzen», dazu `mos_get_me`). Was in «MOS Basis» schon enthalten ist, nicht als Kauf vorschlagen.
+5. Prüfen, ob es schon gebucht ist («Aktiv», «Öffnen», «Aktiv · Aktivierungsfrist» oder «Meine Lizenzen», dazu `mos_whoami`, mit Anmeldung, dem Ergebnis entnehmen). Was in «MOS Basis» schon enthalten ist, nicht als Kauf vorschlagen.
 6. Bewertungen nur zusammenfassen. «Bewertung senden» nur mit ausdrücklichem Ja.
 
 Ohne Zahlungsmethode pausieren kostenpflichtige Module nach der Aktivierungsfrist, die Gratis-Version läuft weiter (Skill `mos-lizenzen`).

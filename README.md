@@ -1,225 +1,478 @@
 # MOS Systems MCP
 
-**Your Swiss business software, now in your AI assistant.**
+MOS Systems ist Schweizer Unternehmenssoftware für KMU. Der MCP-Server von MOS Systems gibt einem KI-Assistenten Zugriff auf MOS: Kontakte, Rechnungen und Projekte nachschlagen, die öffentliche MOS-Dokumentation lesen und Schweizer Angaben prüfen (UID, IBAN, QR-Referenz). Alles nur lesend. Das Freiprofil braucht weder Konto noch Anmeldung, man kann den Server also sofort ausprobieren.
 
-MOS Systems brings CRM, quotes, invoices, projects and support together on one platform. This MCP server lets AI assistants such as Grok, Cursor and Claude Code work with your MOS data: look up customers, check invoices and their payment status, follow project progress, manage webhooks, and ask MOS.Answer questions about your business. Customers, invoices and projects are read-only here. Creating or deactivating a webhook happens only with your approval, and questions to MOS.Answer use your MOS.Answer credit. You connect with your own MOS API key, so every user only sees their own company's data.
-
-- MCP endpoint: `https://mcp.mos-systems.ch/mcp` (Streamable HTTP)
-- Health: `https://mcp.mos-systems.ch/health`
-- Repository: <https://github.com/MOS-Systems/mos-systems-mcp>
+- Offizieller Endpunkt: `https://mos-systems.ch/mcp` (Streamable HTTP)
+- Ohne Anmeldung: `https://mos-systems.ch/mcp/free` und `https://mos-systems.ch/mcp/docs`
 - Website: <https://mos-systems.ch>
-- Contact: support@mos-systems.ch
-- License: MIT
+- Kontakt: support@mos-systems.ch
+- MOS-Doku zum MCP-Server (Anmeldung nötig): <https://mos-systems.ch/hilfe/dokumentation/artikel?id=mos_module%2Fmcp%2Fmodul_mcp.md>
+- Lizenz: MIT
 
-Do not paste the API key into the chat. Do not delete records. `mos_chat` spends MOS.Answer credit.
+Dieses Repository enthält Dokumentation, Plugin-Manifeste (`plugin.json`, `.cursor-plugin/plugin.json`, `mcp.json`), den Eintrag für das MCP-Verzeichnis (`server.json`), Skills ([`skills/`](skills)) und eine Regel ([`rules/mos-data.mdc`](rules/mos-data.mdc)). Der Server selbst wird von der MOS-Plattform betrieben; sein Code liegt nicht hier. Der Code unter `src/` ist der frühere Eigenbau-Server (siehe [Eigenbau (Legacy)](#eigenbau-legacy)).
 
-## Auf Deutsch
+Stand aller Angaben: 15.12.2026.
 
-**Ihre Schweizer Business-Software, direkt im KI-Assistenten.**
+## Schnellstart ohne Anmeldung
 
-MOS Systems vereint CRM, Offerten, Rechnungen, Projekte und Support auf einer Plattform. Mit diesem MCP-Server arbeiten KI-Assistenten wie Grok, Cursor und Claude Code mit Ihren MOS-Daten: Kunden nachschlagen, Rechnungen und ihren Zahlungsstand prüfen, den Projektstand verfolgen, Webhooks verwalten und MOS.Answer Fragen zu Ihrem Geschäft stellen. Kunden, Rechnungen und Projekte werden hier nur gelesen. Einen Webhook anlegen oder deaktivieren geschieht nur mit Ihrer Freigabe, und Fragen an MOS.Answer verbrauchen Ihr MOS.Answer-Guthaben. Die Verbindung läuft über Ihren eigenen MOS-API-Schlüssel, so sieht jeder nur die Daten seiner eigenen Firma.
+| Profil | URL | Werkzeuge | Limit |
+| --- | --- | --- | --- |
+| free | `https://mos-systems.ch/mcp/free` | 7: Status, Doku, Werkzeugsuche, UID, IBAN, QR-Referenz | 10 pro Minute, 100 pro Tag, je IP |
+| docs | `https://mos-systems.ch/mcp/docs` | 3: Doku durchsuchen, Doku lesen, Werkzeugsuche | 30 pro Minute, 300 pro Tag, je IP |
 
-Einrichten und Sicherheitsregeln: [MOS mit KI nutzen](#mos-mit-ki-nutzen). Deutsche Kurzfassung der Technik: [Deutsch](#deutsch).
+Beide Profile liefern keine Kundendaten.
 
-## Requirements
+Die beiden Client-Beispiele folgen der Herstellerdokumentation und sind nicht getestet.
 
-1. A MOS company account with the **MOS.API** module. Under the MOS terms, tenant data over the API and this server is part of that module. Book it in the MOS Store before you create a key.
-2. A MOS API key from the **Developer Portal** of your own MOS account: <https://mos-systems.ch/apps/developer> (login required; set a MOS-PIN first under Personal settings → Security & account). Keys look like `mos_live_…`. Give the key only the scopes you need, for example `read`, `contacts:read`, `invoices:read`, `projects:read`.
-3. An MCP client that speaks Streamable HTTP and can send a request header (see [Connect](#connect)).
+Claude Code (nicht getestet):
 
-Without a key only `initialize` and `tools/list` work; every tool call returns an error that explains how to create a key.
+```bash
+claude mcp add --transport http mos-systems-free https://mos-systems.ch/mcp/free
+```
 
-## Tools
+Cursor (nicht getestet; Datei `.cursor/mcp.json` im Projekt oder `~/.cursor/mcp.json`):
 
-The hosted server `https://mcp.mos-systems.ch/mcp` serves **15 tools today**. This repository adds `mos_where_is`, the resource `mos://map` and five prompts; they go live with the next deploy. The table lists every tool in [`src/tools.ts`](src/tools.ts) and [`src/map.ts`](src/map.ts).
+```json
+{
+  "mcpServers": {
+    "mos-systems-free": {
+      "url": "https://mos-systems.ch/mcp/free"
+    }
+  }
+}
+```
 
-| Tool | Purpose | Scope | Access | Live today |
+Weitere Clients unter [Verbinden](#verbinden).
+
+## Anmeldung
+
+Für Kontakte, Rechnungen, Projekte und Webhooks braucht es eine Anmeldung. Der Server kennt zwei Wege: OAuth 2 (Standard) und API-Key.
+
+Beide Wege setzen ein Konto bei MOS Systems voraus; Autorisierungsserver ist `https://mos-systems.ch`. Die Verbindung sieht nur die Daten des Mandanten aus der Anmeldung und nie mehr, als der angemeldete Benutzer selbst darf. Voraussetzung für Datenabfragen ist laut MOS Systems das Modul MOS.API im eigenen MOS-Konto (für OAuth wie für den API-Key; nicht geprüft).
+
+### OAuth 2
+
+OAuth 2 mit Autorisierungscode, PKCE (`S256`, Pflicht) und dynamischer Client-Registrierung. Ein Client, der die MCP-Anmeldung beherrscht, braucht nur die URL `https://mos-systems.ch/mcp`; die Anmeldung läuft im Browser.
+
+| Zweck | URL |
+| --- | --- |
+| Discovery, geschützte Ressource | `https://mos-systems.ch/.well-known/oauth-protected-resource` |
+| Discovery, Autorisierungsserver | `https://mos-systems.ch/.well-known/oauth-authorization-server` |
+| Autorisierung | `https://mos-systems.ch/oauth/authorize` |
+| Token | `https://mos-systems.ch/api/oauth/token` |
+| Dynamische Client-Registrierung | `https://mos-systems.ch/api/oauth/register` |
+| Widerruf | `https://mos-systems.ch/api/oauth/revoke` |
+
+Die Ressource `https://mos-systems.ch/mcp` nennt als Autorisierungsserver `https://mos-systems.ch` und nimmt das Token nur in der Kopfzeile an (`bearer_methods_supported: header`). Grant-Typen: `authorization_code` und `refresh_token`. Client-Authentifizierung am Token-Endpunkt: `none`, `client_secret_post` oder `client_secret_basic`.
+
+| Scope | Bedeutung |
+| --- | --- |
+| `contacts:read` | Kontakte lesen (`mos_contacts_search`, `mos_contact_get`) |
+| `invoices:read` | Rechnungen lesen (`mos_invoices_list`, `mos_invoice_get`) |
+| `projects:read` | Projekte lesen (`mos_projects_list`, `mos_project_get`) |
+| `webhooks:read` | Webhooks lesen (`mos_webhooks_list`) |
+| `offline_access` | Refresh-Token, damit die Verbindung nach Ablauf des Zugriffstokens bestehen bleibt |
+
+### API-Key
+
+Alternative für Clients ohne OAuth:
+
+1. Im Developer Portal <https://mos-systems.ch/apps/developer> einen Schlüssel erzeugen. Dafür braucht es die MOS-Anmeldung und die MOS-PIN.
+2. Der Client sendet den Schlüssel bei jeder Anfrage als Kopfzeile:
+
+```text
+Authorization: Bearer <dein-API-Schluessel>
+```
+
+**Sicherheitsregel:** Den Schlüssel nie in den Chat schreiben und nie ins Repository einchecken. In Konfigurationsdateien nur über eine Umgebungsvariable (zum Beispiel `MOS_API_KEY`) einsetzen.
+
+## Profile
+
+| Profil | Titel | URL | Anmeldung | Limit | Werkzeuge | Scopes |
+| --- | --- | --- | --- | --- | --- | --- |
+| `full` | Alle Werkzeuge | `https://mos-systems.ch/mcp` | OAuth 2 oder API-Key | keines angegeben | 15 | `contacts:read`, `invoices:read`, `projects:read`, `webhooks:read` |
+| `free` | Kostenlos ohne Anmeldung | `https://mos-systems.ch/mcp/free` | keine | 10 pro Minute, 100 pro Tag, je IP | 7 | keine |
+| `docs` | Dokumentation | `https://mos-systems.ch/mcp/docs` | keine | 30 pro Minute, 300 pro Tag, je IP | 3 | keine |
+| `crm` | Kunden und Kontakte | `https://mos-systems.ch/mcp/crm` | OAuth 2 oder API-Key | keines angegeben | 5 | `contacts:read` |
+| `finanzen` | Rechnungen und Zahlungsprüfungen | `https://mos-systems.ch/mcp/finanzen` | OAuth 2 oder API-Key | keines angegeben | 6 | `invoices:read` |
+| `projekte` | Projekte | `https://mos-systems.ch/mcp/projekte` | OAuth 2 oder API-Key | keines angegeben | 3 | `projects:read` |
+
+Ein `GET` auf jede Profil-URL liefert ohne Anmeldung JSON-Metadaten: Profil, Protokollversionen, Anmeldung, Limit, Werkzeuge und alle Profil-URLs. Protokollversionen: `2025-11-25`, `2025-06-18`, `2025-03-26`, `2024-11-05`.
+
+## Werkzeuge
+
+Alle 15 Werkzeuge lesen nur. «Profile» nennt die Profile, die das Werkzeug führen.
+
+<!-- werkzeuge:start -->
+| Werkzeug | Titel | Profile | Scope | Zugriff |
 | --- | --- | --- | --- | --- |
-| `mos_get_health` | Health probe of the public MOS API (`GET /api/v1/public/health`) | none, but a key is required | read | yes |
-| `mos_get_me` | Identity of the API key, its scopes and booked modules (`GET /api/v1/public/me`) | `read` | read | yes |
-| `mos_get_openapi` | OpenAPI 3.1 document of the public v1 paths (`GET /api/v1/public/openapi.json`) | none, but a key is required | read | yes |
-| `mos_list_contacts` | List contacts, optional search `q`, `limit`, `offset` (`GET /api/v1/public/contacts`) | `contacts:read` | read | yes |
-| `mos_get_contact` | One contact (`GET /api/v1/public/contacts/{id}`) | `contacts:read` | read | yes |
-| `mos_list_invoices` | List invoices, optional `status`, `limit`, `offset` (`GET /api/v1/public/invoices`) | `invoices:read` | read | yes ¹ |
-| `mos_get_invoice` | One invoice with line items (`GET /api/v1/public/invoices/{id}`) | `invoices:read` | read | yes |
-| `mos_list_projects` | List projects, optional `status`, `limit`, `offset` (`GET /api/v1/public/projects`) | `projects:read` | read | yes |
-| `mos_get_project` | One project with a task summary (`GET /api/v1/public/projects/{id}`) | `projects:read` | read | yes |
-| `mos_list_webhooks` | Webhook subscriptions of the company (`GET /api/v1/public/webhooks`) | `webhooks:read` | read | yes |
-| `mos_create_webhook` | Create a webhook subscription (`POST /api/v1/public/webhooks`) | `webhooks:write` | **write** | yes |
-| `mos_delete_webhook` | Deactivate a webhook subscription (`DELETE /api/v1/public/webhooks/{id}`) | `webhooks:write` | **write, destructive** | yes |
-| `mos_list_webhook_deliveries` | Delivery log of a webhook (`GET /api/v1/public/webhooks/{id}/deliveries`) | `webhooks:read` | read | yes |
-| `mos_chat` | Ask MOS.Answer (`POST /api/v1/answer/chat`); spends credit | `answer:chat` | **write, paid** | yes |
-| `mos_get_answer_billing` | MOS.Answer credit status (`GET /api/v1/answer/billing/status`) | `billing:read` | read | yes |
-| `mos_where_is` | Where a task lives in MOS: module, menu, URL, tool, approval level (bundled map, no MOS call) | none, no key needed | read | **next deploy** |
+| `mos_status` | MOS-Status | full, free | – | nur lesend |
+| `mos_whoami` | Wer bin ich? | full, crm, finanzen, projekte | Anmeldung | nur lesend |
+| `mos_docs_search` | MOS-Doku durchsuchen | full, free, docs, crm | – | nur lesend |
+| `mos_docs_read` | MOS-Doku lesen | full, free, docs, crm | – | nur lesend |
+| `mos_discover` | Passendes MOS-Werkzeug finden | full, free, docs | – | nur lesend |
+| `mos_uid_check` | UID prüfen (CHE) | full, free, finanzen | – | nur lesend |
+| `mos_iban_check` | IBAN prüfen | full, free, finanzen | – | nur lesend |
+| `mos_qr_reference` | QR-Referenz prüfen oder bilden | full, free, finanzen | – | nur lesend |
+| `mos_contacts_search` | Kontakte suchen | full, crm | `contacts:read` | nur lesend |
+| `mos_contact_get` | Kontakt anzeigen | full, crm | `contacts:read` | nur lesend |
+| `mos_invoices_list` | Rechnungen auflisten | full, finanzen | `invoices:read` | nur lesend |
+| `mos_invoice_get` | Rechnung anzeigen | full, finanzen | `invoices:read` | nur lesend |
+| `mos_projects_list` | Projekte auflisten | full, projekte | `projects:read` | nur lesend |
+| `mos_project_get` | Projekt anzeigen | full, projekte | `projects:read` | nur lesend |
+| `mos_webhooks_list` | Webhooks auflisten | full | `webhooks:read` | nur lesend |
+<!-- werkzeuge:end -->
 
-¹ Invoice status filter: `1` unpaid, `2` paid, `3` partial, `4` overdue, `5` cancelled, `6` draft (same values as the MOS REST API). The hosted server still labels `4` as cancelled and accepts only `1`–`4`; this is fixed in this repository and goes live with the next deploy ([`test/pending-deploy.json`](test/pending-deploy.json)).
+Die sieben Werkzeuge des Freiprofils tragen `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, `openWorldHint: false` und haben ein `outputSchema`. Ihre Parameter stehen unten.
 
-Read tools set `readOnlyHint: true`. `mos_create_webhook` and `mos_chat` are writes (`readOnlyHint: false`). `mos_delete_webhook` sets `destructiveHint: true`; MOS deactivates the subscription. Tool descriptions are in German and English.
+Die acht Werkzeuge mit Anmeldung (`mos_whoami` und die sieben Datenwerkzeuge) sind hier nur mit Name, Titel, Profil und Scope aufgeführt. Ein angemeldeter Client erhält ihre Beschreibungen und Parameter-Schemas über `tools/list`.
 
-List endpoints return `{ data, meta: { total, limit, offset } }`. The public API allows about 100 requests per minute (test keys 60 per minute).
+### Parameter der Werkzeuge ohne Anmeldung
 
-`mos_where_is` knows where things are, not whether a module is booked; it answers «Gebucht: unbekannt». `mos_get_me` shows the booked modules. The live map endpoint `GET /api/v1/public/ai/map` does not exist in MOS yet; the switch `MOS_LIVE_MAP` stays off until it does.
+#### mos_status
 
-## Connect
+Keine Parameter. Liefert den Betriebszustand: Version, Protokoll, Profil, Serverzeit, ohne Kundendaten.
 
-Every client uses the same endpoint, `https://mcp.mos-systems.ch/mcp` (Streamable HTTP, stateless), and sends the key on every request as one of these headers:
+#### mos_docs_search
 
-- `Authorization: Bearer mos_live_…`
-- `X-MOS-API-Key: mos_live_…`
+Volltextsuche in der öffentlichen MOS-Dokumentation. Liefert Titel, Ausschnitt und ID für `mos_docs_read`.
 
-The server forwards the header to MOS and does not store it. There is no OAuth: clients that can only connect with OAuth, or without any authentication, cannot use the tools. Whether the web connectors of claude.ai, ChatGPT or grok.com can send a custom header has not been tested; they are not covered here.
+| Name | Typ | Pflicht | Standard | Bedeutung |
+| --- | --- | --- | --- | --- |
+| `query` | Text, 2 bis 200 Zeichen | ja | keiner | Suchbegriffe, zum Beispiel «QR-Rechnung Referenz» |
+| `limit` | Ganzzahl, 1 bis 20 | nein | 5 | Anzahl Treffer |
+| `offset` | Ganzzahl, 0 bis 200 | nein | 0 | Startposition für das Blättern |
 
-### Grok and Cursor plugin
+#### mos_docs_read
 
-The plugin manifests are [`.cursor-plugin/plugin.json`](.cursor-plugin/plugin.json) (Cursor / Grok) and [`plugin.json`](plugin.json) (Agent Plugins). [`mcp.json`](mcp.json) points at `${MOS_MCP_URL}` and sends the key from `${MOS_API_KEY}` in both headers. Set `MOS_MCP_URL` to `https://mcp.mos-systems.ch/mcp` and `MOS_API_KEY` to your key. Do not commit a key.
+Liefert eine Doku-Seite als Markdown, seitenweise.
 
-The plugin ships the skills under [`skills/`](skills) (20 `SKILL.md` files: module guides such as `mos-crm`, `mos-offerten-rechnungen`, `mos-buchhaltung`, and short workflows for CRM lookup, invoice status, project status, webhook setup, MOS.Answer and a daily briefing). [`rules/mos-data.mdc`](rules/mos-data.mdc) asks the assistant to confirm writes and paid MOS.Answer calls, to use `mos_where_is` for menu paths, and never to delete records.
+| Name | Typ | Pflicht | Standard | Bedeutung |
+| --- | --- | --- | --- | --- |
+| `id` | Text, 1 bis 300 Zeichen | ja | keiner | Doku-ID aus `mos_docs_search` |
+| `offset` | Ganzzahl, ab 0 | nein | 0 | Zeichenposition; der Wert `next_offset` der vorigen Seite |
+| `max_chars` | Ganzzahl, 500 bis 20000 | nein | 8000 | Höchstens so viele Zeichen je Seite |
 
-### Cursor without the plugin
+#### mos_discover
 
-Add the server to `.cursor/mcp.json` (project) or `~/.cursor/mcp.json` (user) and keep the key in an environment variable:
+Nimmt eine Aufgabe in Worten und liefert passende Werkzeuge (mit Verfügbarkeit in dieser Verbindung), Prompts, Module und Doku-Seiten. Lokal, ohne KI-Anbieter.
+
+| Name | Typ | Pflicht | Standard | Bedeutung |
+| --- | --- | --- | --- | --- |
+| `task` | Text, 3 bis 500 Zeichen | ja | keiner | Aufgabe, zum Beispiel «Welche Rechnungen sind überfällig?» |
+| `limit` | Ganzzahl, 1 bis 10 | nein | 5 | Höchstens so viele Doku-Treffer |
+
+#### mos_uid_check
+
+Prüft eine Schweizer Unternehmens-Identifikationsnummer: Format, Prüfziffer (MOD 11, eCH-0097) und den MWST- oder HR-Zusatz. Offline, kein Registerabgleich.
+
+| Name | Typ | Pflicht | Standard | Bedeutung |
+| --- | --- | --- | --- | --- |
+| `uid` | Text, 1 bis 40 Zeichen | ja | keiner | UID, zum Beispiel `CHE-123.456.788 MWST` |
+
+#### mos_iban_check
+
+Prüft Länderlänge und Prüfsumme (MOD 97) einer IBAN und erkennt eine QR-IBAN (IID 30000 bis 31999).
+
+| Name | Typ | Pflicht | Standard | Bedeutung |
+| --- | --- | --- | --- | --- |
+| `iban` | Text, 1 bis 64 Zeichen | ja | keiner | IBAN, mit oder ohne Leerzeichen |
+
+#### mos_qr_reference
+
+Prüft eine QR-Referenz (27 Ziffern, MOD 10 rekursiv) oder eine SCOR-Referenz (ISO 11649) oder bildet sie aus einer Belegnummer. Kein Feld ist im Schema als Pflicht markiert.
+
+| Name | Typ | Pflicht | Standard | Bedeutung |
+| --- | --- | --- | --- | --- |
+| `mode` | `validate` oder `create` | nein | `validate` | Prüfen oder bilden |
+| `reference` | Text, 1 bis 64 Zeichen | nein | keiner | Zu prüfende Referenz (bei `validate`) |
+| `type` | `QRR` oder `SCOR` | nein | keiner | Referenztyp (bei `create`) |
+| `source` | Text, 1 bis 120 Zeichen | nein | keiner | Belegnummer, aus der die Referenz gebildet wird (bei `create`) |
+
+### Ressource und Prompt
+
+| Art | Name | Inhalt |
+| --- | --- | --- |
+| Ressource | `mos://api/openapi.json` | OpenAPI 3.1 der MOS Public-API v1 |
+| Prompt | `mos_api_integration` | Argumente `goal`, `language`, `lang` (alle optional) |
+
+Ressource und Prompt sind nicht live abgerufen (siehe [Annahmen](#annahmen)); in welchen Profilen sie verfügbar sind, ist nicht geprüft.
+
+### Host-Vorgaben
+
+Der Host (der Client, nicht das Modell) kann Vorgaben setzen, als Kopfzeile oder über `params._meta["ch.mos-systems/overrides"]`. Vorrang: Kopfzeile vor `_meta` vor Werkzeug-Argument.
+
+| Kopfzeile | Schlüssel in `_meta` | Wirkung |
+| --- | --- | --- |
+| `X-MOS-Lang` | `lang` | Sprache der Beschriftungen und Prompts: `de`, `en`, `fr`, `it`, `sq` |
+| `X-MOS-Redact` | `redact` | Maskiert die Felder `email`, `phone`, `address`, `vat_number`, `iban`, `notes` |
+| `X-MOS-Max-Results` | `max_results` | Deckel 1 bis 100 für `limit` jedes Listenwerkzeugs |
+
+## Verbinden
+
+Kein Client wurde gegen diesen Server getestet. Die Anleitungen folgen der Herstellerdokumentation vom 15.12.2026; Menünamen können abweichen, nicht getestet.
+
+Das Freiprofil ist je IP begrenzt. claude.ai und Claude Desktop verbinden eigene Connectors laut Herstellerdoku von den Servern des Anbieters aus, nicht vom eigenen Rechner. Wie sich das Limit je IP dort und bei anderen Clients auswirkt, die vom Anbieter aus verbinden, ist nicht geprüft; für regelmässige Nutzung die Anmeldung auf `https://mos-systems.ch/mcp` verwenden.
+
+### Claude
+
+**claude.ai und Claude Desktop (eigener Connector).** Laut Herstellerdoku: Connectors-Seite (`claude.ai/customize/connectors`), «+ Add», «Add custom connector», Name und Server-URL eintragen, «Connect». Als Anmeldung «OAuth» mit «Automatic registration (DCR)» wählen; für das Freiprofil die Server-URL `https://mos-systems.ch/mcp/free` mit «No sign-in». Die Herstellerdoku nennt auch «API key» mit «Send as: Authorization: Bearer». Im Free-Tarif ist höchstens ein eigener Connector möglich. Menünamen können abweichen, nicht getestet. Quelle: <https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp>
+
+```text
+Name:        MOS Systems
+Server-URL:  https://mos-systems.ch/mcp        (OAuth)
+Server-URL:  https://mos-systems.ch/mcp/free   (Freiprofil, «No sign-in»)
+```
+
+**Claude Code.** Quelle: <https://code.claude.com/docs/en/mcp> (nicht getestet).
+
+OAuth (danach in Claude Code `/mcp` ausführen und im Browser anmelden):
+
+```bash
+claude mcp add --transport http mos-systems https://mos-systems.ch/mcp
+```
+
+Freiprofil ohne Anmeldung:
+
+```bash
+claude mcp add --transport http mos-systems-free https://mos-systems.ch/mcp/free
+```
+
+API-Key aus der Umgebungsvariable `MOS_API_KEY`:
+
+```bash
+claude mcp add --transport http mos-systems https://mos-systems.ch/mcp \
+  --header "Authorization: Bearer $MOS_API_KEY"
+```
+
+Das Beispiel ist für bash oder zsh; in Windows PowerShell `$env:MOS_API_KEY` statt `$MOS_API_KEY` schreiben (siehe [Testen](#testen)). Die Shell setzt den Wert beim Hinzufügen ein. Diese Variante deshalb nicht mit `--scope project` verwenden, sonst steht der Schlüssel in der `.mcp.json` des Projekts. Für eine geteilte `.mcp.json` die Variable als Platzhalter eintragen (ein entfernter Server braucht dort `"type": "http"`):
 
 ```json
 {
   "mcpServers": {
     "mos-systems": {
-      "url": "https://mcp.mos-systems.ch/mcp",
+      "type": "http",
+      "url": "https://mos-systems.ch/mcp",
+      "headers": { "Authorization": "Bearer ${MOS_API_KEY}" }
+    }
+  }
+}
+```
+
+Die Ordner unter [`skills/`](skills) lassen sich als Claude-Skills verwenden (je eine `SKILL.md` mit `name` und `description`).
+
+### Cursor
+
+Die Herstellerdoku unter `cursor.com/docs` leitet heute auf `docs.grok.com/build/…` weiter und nennt das Produkt dort «Grok Build»; Dateinamen und Pfade heissen weiterhin `.cursor/…`. Quellen: <https://docs.grok.com/build/agents-window/mcp> und <https://docs.grok.com/build/agents-window/reference/plugins.md> (nicht getestet).
+
+OAuth, Datei `.cursor/mcp.json` (Projekt) oder `~/.cursor/mcp.json` (alle Projekte). Laut Herstellerdoku meldet sich der Client mit PKCE und dynamischer Registrierung an:
+
+```json
+{
+  "mcpServers": {
+    "mos-systems": {
+      "url": "https://mos-systems.ch/mcp"
+    }
+  }
+}
+```
+
+API-Key aus der Umgebungsvariable `MOS_API_KEY`:
+
+```json
+{
+  "mcpServers": {
+    "mos-systems": {
+      "url": "https://mos-systems.ch/mcp",
       "headers": { "Authorization": "Bearer ${env:MOS_API_KEY}" }
     }
   }
 }
 ```
 
-### Claude Code
+**Plugin dieses Repositorys.** [`.cursor-plugin/plugin.json`](.cursor-plugin/plugin.json) bringt die Skills unter [`skills/`](skills), die Regel [`rules/mos-data.mdc`](rules/mos-data.mdc) und die Serververbindung aus [`mcp.json`](mcp.json). `mcp.json` nennt fest `https://mos-systems.ch/mcp` und sendet keine Kopfzeile; die Anmeldung übernimmt der Host über OAuth (laut Herstellerdoku, nicht getestet). Für das Freiprofil ohne Anmeldung (`https://mos-systems.ch/mcp/free`) oder für die Variante mit API-Key den Server von Hand eintragen, wie in den Beispielen oben. Das Plugin hat keine Einstellungen.
 
-```bash
-claude mcp add --transport http mos-systems https://mcp.mos-systems.ch/mcp \
-  --header "Authorization: Bearer $MOS_API_KEY"
+### ChatGPT
+
+Laut Hilfeseite von OpenAI heissen eigene MCP-Server dort heute «Plugins». Weg: `chatgpt.com/plugins`, «+», «Add custom MCP server», Name, unter «Connection» die «Server URL», dann die Anmeldung wählen. Verfügbar laut Hilfeseite für Business und Enterprise/Edu, nur im Web. Eine feste Kopfzeile mit API-Key nennt die Hilfeseite nicht als Anmeldeart; für ChatGPT also:
+
+| Anmeldung in ChatGPT | Server-URL |
+| --- | --- |
+| «OAuth» | `https://mos-systems.ch/mcp` |
+| «No authentication» | `https://mos-systems.ch/mcp/free` |
+
+Den «Entwicklermodus» braucht es laut Hilfeseite nicht mehr; andere Seiten von OpenAI beschreiben ihn noch. Menünamen können abweichen, nicht getestet. Quelle: <https://help.openai.com/en/articles/12584461-developer-mode-and-mcp-apps-in-chatgpt>
+
+### Grok
+
+**grok.com.** Laut Herstellerdoku: `grok.com/connectors`, «New Connector», «Custom», MCP-Server-URL eintragen (`https://mos-systems.ch/mcp` oder `https://mos-systems.ch/mcp/free`). Einzelheiten zur Anmeldung nennt die Herstellerseite nicht. Menünamen können abweichen, nicht getestet. Quelle: <https://docs.grok.com/grok/connectors.md>
+
+**xAI-API.** Die Responses-API kennt ein Werkzeug vom Typ `mcp` mit `server_url` und `server_label` (Pflicht) sowie optional `headers`. Ein Eintrag für das Freiprofil, gebildet aus den dokumentierten Feldern (nicht getestet). Quelle: <https://docs.grok.com/developers/tools/remote-mcp.md>
+
+```json
+{
+  "type": "mcp",
+  "server_url": "https://mos-systems.ch/mcp/free",
+  "server_label": "mos-systems"
+}
 ```
 
-The folders under `skills/` can be used as Claude skills (each contains a `SKILL.md` with `name` and `description`).
+**Grok Build.** Siehe [Cursor](#cursor).
 
-### Other MCP clients
+## Sicherheit und Datenschutz
 
-Any client with Streamable HTTP and custom request headers works: URL `https://mcp.mos-systems.ch/mcp`, header `Authorization: Bearer <key>` or `X-MOS-API-Key: <key>`. For a client that only speaks stdio, run the server locally:
+- Alle Werkzeuge lesen nur. Über diesen Server wird nichts angelegt, geändert, gesendet oder gelöscht.
+- Der Mandant ergibt sich aus der Anmeldung, nie aus Argumenten. So steht es auch in den `instructions` des Servers.
+- Die Rechte einer Verbindung sind nie grösser als die des angemeldeten Benutzers und die gewährten Scopes.
+- Das Freiprofil und das Doku-Profil liefern keine Kundendaten.
+- Der Host kann Felder maskieren lassen (`X-MOS-Redact`, siehe [Host-Vorgaben](#host-vorgaben)), etwa wenn der KI-Anbieter keine Personendaten sehen soll.
+- API-Keys nie in den Chat, nie ins Repository. Ein OAuth-Token lässt sich am Widerrufs-Endpunkt `https://mos-systems.ch/api/oauth/revoke` widerrufen. Wie sich eine verbundene KI-App in MOS wieder trennen lässt, steht in der MOS-Doku zum MCP-Server (Link am Anfang dieser README, Anmeldung nötig).
+
+## Testen
+
+Die Beispiele brauchen keine Anmeldung und verändern keine Daten. Die MCP-Aufrufe gehen an das Freiprofil, das auf 100 Aufrufe je Tag und IP begrenzt ist.
+
+Die Shell-Beispiele in dieser README sind für bash oder zsh (macOS, Linux, Git Bash). In Windows PowerShell `curl.exe` statt `curl` und `$env:MOS_API_KEY` statt `$MOS_API_KEY` verwenden; die Anführungszeichen und die Zeilenfortsetzung `\` müssen dort angepasst werden.
+
+Metadaten des Profils:
 
 ```bash
-npm ci
-npm run build
-MOS_TRANSPORT=stdio MOS_API_KEY="mos_live_…" node dist/index.js
+curl -s https://mos-systems.ch/mcp/free
 ```
 
-## MOS mit KI nutzen
+`initialize`:
 
-Der Server sagt dem Assistenten, welches Modul wo liegt, welches Werkzeug passt und was eine Freigabe braucht. Der Assistent sieht nur, was Ihr API-Schlüssel darf.
+```bash
+curl -s https://mos-systems.ch/mcp/free \
+  -H 'accept: application/json, text/event-stream' \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"test","version":"0"}}}'
+```
 
-### Was der Server anbietet
+Erwartet: `serverInfo.name` «mos-systems», `serverInfo.version` «1.0.0», Fähigkeiten `tools`, `resources`, `prompts`, `completions`.
 
-- **Werkzeuge.** Heute 15 Lese- und Schreibwerkzeuge (Kontakte, Rechnungen, Projekte, Webhooks, MOS.Answer), Tabelle unter [Tools](#tools). Mit der nächsten Auslieferung kommt `mos_where_is` dazu.
-- **Ressource `mos://map`** (nächste Auslieferung). Die mitgelieferte Karte: Modul, Menü, Adresse, Werkzeug oder API und Freigabe. Ob ein Modul gebucht ist, zeigt `mos_get_me`. Die Karte enthält keine Kundendaten.
-- **Prompts** (nächste Auslieferung). `offerte_vorbereiten`, `offene_rechnungen`, `ticket_ueberblick`, `kunde_nachschlagen`, `modul_finden`. Jeder Prompt nennt die Freigabestufe.
-- **Skills.** Unter [`skills/`](skills) liegen 20 Anleitungen im Format `SKILL.md` (`name`, `description`), für Claude-Skills und für Grok-Plugins.
+`tools/list`:
 
-`mos_where_is` nimmt eine Aufgabe oder einen Begriff, zum Beispiel «Offerte», «Mahnung» oder «Kasse», und antwortet mit Modul, Menüweg, Adresse und passendem Werkzeug oder API.
+```bash
+curl -s https://mos-systems.ch/mcp/free \
+  -H 'accept: application/json, text/event-stream' \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}'
+```
 
-### Einrichten
+Erwartet: 7 Werkzeuge (`mos_status`, `mos_docs_search`, `mos_docs_read`, `mos_discover`, `mos_uid_check`, `mos_iban_check`, `mos_qr_reference`), alle mit `readOnlyHint: true`. Mit `jq` gezählt: `… | jq '.result.tools | length'` ergibt `7`.
 
-Voraussetzung ist das Modul **MOS.API**: Mandantendaten über die API und diesen Server gehören nach den MOS-Bedingungen zu diesem Modul. Den Schlüssel legen Sie im Developer Portal Ihres eigenen MOS-Kontos an: zuerst einen MOS-PIN unter Persönliche Einstellungen → Sicherheit & Konto, danach unter <https://mos-systems.ch/apps/developer>. Nur die Rechte, die Sie brauchen, zum Beispiel `read`, `contacts:read`, `invoices:read`, `projects:read`.
+OAuth-Discovery:
 
-Der Schlüssel geht als Kopfzeile `Authorization: Bearer …` oder `X-MOS-API-Key: …` mit, eingetragen in der Verbindung des Assistenten, **nie in den Chat**. Anleitungen für das Grok- und Cursor-Plugin, Cursor und Claude Code stehen unter [Connect](#connect). Eine Anmeldung per OAuth gibt es nicht; Web-Connectors, die nur OAuth oder gar keine Anmeldung kennen, können die Werkzeuge deshalb nicht nutzen.
+```bash
+curl -s https://mos-systems.ch/.well-known/oauth-protected-resource
+curl -s https://mos-systems.ch/.well-known/oauth-authorization-server
+```
 
-### Sicherheitsregeln
+Abgleich dieses Repositorys:
 
-- Lesen ist frei. Einen Entwurf anlegen nur mit Ihrem Ja, und dabei wird nichts versendet.
-- Senden, buchen, bezahlen, mahnen, veröffentlichen, Lohn, MWST, ein Modul aktivieren, einen Webhook anlegen oder deaktivieren und `mos_chat` nur mit ausdrücklichem Ja zum gezeigten Inhalt.
-- **`mos_chat` ist kostenpflichtig.** Jede Frage verbraucht MOS.Answer-Guthaben. Der Assistent soll vorher fragen. Das Guthaben zeigt `mos_get_answer_billing`.
-- Nichts endgültig löschen. Kunden werden archiviert, Belege storniert, Konten deaktiviert. `mos_delete_webhook` deaktiviert nur ein Webhook-Abo.
-- HTTP 402 heisst: das Modul ist nicht gebucht, oder MOS.Answer hat kein Guthaben. Nicht selbst aktivieren.
-- Beträge, Namen und Nummern nur aus MOS übernehmen. Den API-Schlüssel nie in den Chat schreiben.
+```bash
+npm run compare        # offline: README gegen die Snapshots test/official-profiles.json und test/official-free-tools.json
+npm run compare:live   # holt ohne Zugangsdaten die Metadaten der sechs Profile sowie initialize und tools/list von /mcp/free
+```
 
-## Run your own server
+## Annahmen
 
-Node 20 or newer. Endpoint `POST /mcp`, liveness `GET /health`, a short info page on `GET /`.
+Geprüft am 15.12.2026 (ohne Anmeldung):
+
+- `GET` auf alle sechs Profil-URLs: Profile, Titel, Limits, Scopes, Werkzeugnamen und Titel wie in den Tabellen oben (Snapshot `test/official-profiles.json`).
+- `initialize` und `tools/list` auf `https://mos-systems.ch/mcp/free` und `https://mos-systems.ch/mcp/docs`: 7 und 3 Werkzeuge, Parameter der Freiprofil-Werkzeuge wie oben (Snapshot `test/official-free-tools.json`).
+- OAuth-Discovery unter beiden `/.well-known/`-Adressen: Endpunkte, Grant-Typen, PKCE `S256`, Scopes wie unter [Anmeldung](#anmeldung).
+
+Nicht geprüft:
+
+- Die acht Werkzeuge mit Anmeldung: Beschreibungen und Parameter. Es wurde keine angemeldete Verbindung aufgebaut und kein Schlüssel verwendet.
+- Der OAuth-Ablauf selbst (Registrierung, Anmeldung, Token-Ausgabe): nur die Discovery-Adressen wurden abgerufen.
+- Der API-Key-Weg (Kopfzeile `Authorization: Bearer`, Developer Portal mit MOS-PIN, Modul MOS.API): Angaben von MOS Systems, nicht mit einem Schlüssel geprüft.
+- Ressource `mos://api/openapi.json` und Prompt `mos_api_integration`: aus dem Quellstand der Plattform, nicht live abgerufen.
+- Die Klickwege und Konfigurationen der Clients (Claude, Cursor, ChatGPT, Grok): aus der Herstellerdokumentation, nicht getestet.
+- Limits der angemeldeten Profile (die Metadaten nennen keines), Gültigkeitsdauer der Token und die Form der Fehlerantworten.
+
+## Eigenbau (Legacy)
+
+<!-- legacy:start -->
+Der Code unter `src/` ist der frühere Eigenbau-Server dieses Repositorys. Er läuft unter `https://mcp.mos-systems.ch/mcp`, kennt nur den API-Key (kein OAuth) und hat andere Werkzeugnamen als der offizielle Server. Er ist kein offizieller Weg mehr und bekommt keine neuen Funktionen. Live liefert er 15 Werkzeuge; der Stand unter `src/` (mit `mos_where_is`, Ressource `mos://map`, Infoseite und korrigierter Beschriftung des Rechnungsstatus) ist dort nicht ausgeliefert, ebenso der vorbereitete Hinweis auf den Nachfolger. Entschieden am 15.12.2026: Der Eigenbau läuft für eine Übergangsfrist bis zum 15.03.2027 weiter und wird danach abgeschaltet.
+
+Wer den Eigenbau nutzt, stellt auf `https://mos-systems.ch/mcp` um:
+
+| Zweck | Eigenbau (Legacy) | Offizieller Server |
+| --- | --- | --- |
+| Betriebszustand | `mos_get_health` | `mos_status` |
+| Identität | `mos_get_me` | `mos_whoami` |
+| OpenAPI | `mos_get_openapi` | Ressource `mos://api/openapi.json` |
+| Kontakte suchen | `mos_list_contacts` | `mos_contacts_search` |
+| Kontakt anzeigen | `mos_get_contact` | `mos_contact_get` |
+| Rechnungen auflisten | `mos_list_invoices` | `mos_invoices_list` |
+| Rechnung anzeigen | `mos_get_invoice` | `mos_invoice_get` |
+| Projekte auflisten | `mos_list_projects` | `mos_projects_list` |
+| Projekt anzeigen | `mos_get_project` | `mos_project_get` |
+| Webhooks auflisten | `mos_list_webhooks` | `mos_webhooks_list` |
+| Webhooks verwalten | `mos_create_webhook`, `mos_delete_webhook`, `mos_list_webhook_deliveries` | entfällt (Webhooks verwaltet man in der MOS-App unter Einstellungen → «API & Integrationen» → «Webhooks», prüfen; per REST mit einem Schlüssel aus dem Developer Portal, Scope `webhooks:write`) |
+| MOS.Answer | `mos_chat`, `mos_get_answer_billing` | entfällt (MOS.Answer nutzt man in der MOS-App) |
+| Wegweiser | `mos_where_is`, Ressource `mos://map` | `mos_discover`, dazu `mos_docs_search` und `mos_docs_read` |
+| Prompts | fünf deutsche Prompts | entfallen; der offizielle Server hat den Prompt `mos_api_integration` |
+
+Betrieb und Schalter des Eigenbaus: [`docs/DEPLOY_PLESK.md`](docs/DEPLOY_PLESK.md). Lokal bauen und starten (Node 20 oder neuer):
 
 ```bash
 npm ci
 npm run build
 MOS_TRANSPORT=http PORT=8787 node dist/index.js
 ```
+<!-- legacy:end -->
 
-`mcp.mos-systems.ch` runs on Plesk with Phusion Passenger behind Cloudflare. See [`docs/DEPLOY_PLESK.md`](docs/DEPLOY_PLESK.md). [`vercel.json`](vercel.json) and [`wrangler.toml`](wrangler.toml) use the same request handler; they are not used for the hosted server and are not tested in CI.
+## English
 
-| Variable | Default | Meaning |
-| --- | --- | --- |
-| `MOS_TRANSPORT` | `http` | `http` or `stdio` |
-| `PORT` / `HOST` | `8787` / `0.0.0.0` | HTTP bind. Passenger sets `PORT`. |
-| `MOS_API_ORIGIN` | `https://mos-systems.ch` | MOS origin. Tools call `/api/v1/public/…` and `/api/v1/answer/…` below it. |
-| `MOS_FETCH_TIMEOUT_MS` | `25000` | Timeout per MOS request |
-| `MOS_MAX_RESPONSE_BYTES` | `5000000` | Largest MOS answer accepted (the OpenAPI document can be large) |
-| `MOS_MAX_REQUEST_BYTES` | `1000000` | Largest request body on `POST /mcp`; larger bodies get HTTP 413 |
-| `MOS_API_KEY` | empty | Key for stdio. On HTTP only with the next flag. |
-| `MOS_ALLOW_ENV_API_KEY_ON_HTTP` | `false` | Keep `false` on a shared server |
-| `MOS_MCP_JSON_RESPONSE` | `true` | JSON body instead of an SSE stream |
-| `MOS_LIVE_MAP` | `false` | Ask MOS for `GET /api/v1/public/ai/map`; keep off until MOS serves it |
+MOS Systems is Swiss business software for small and medium-sized companies. Its official MCP server, `https://mos-systems.ch/mcp` (Streamable HTTP), lets an AI assistant look up contacts, invoices and projects, read the public MOS documentation and run Swiss checks (UID, IBAN, QR reference). All tools are read-only. The server is operated by the MOS platform; this repository holds documentation, plugin manifests and skills, not the server code. The code under `src/` is the former self-built server (legacy).
 
-Errors come back as tool results with `isError: true` and a German and English text, for example `HTTP 401: Der MOS-API-Key fehlt oder ist ungültig. … MOS sagte / MOS said: invalid_api_key: Invalid API key format.` Redirects from MOS are not followed, ids are URL-encoded (`.` and `..` are refused), and the key is removed from any text the server returns.
+- No sign-in: `https://mos-systems.ch/mcp/free` (7 tools, 10 per minute, 100 per day per IP) and `https://mos-systems.ch/mcp/docs` (3 tools, 30 per minute, 300 per day per IP).
+- Sign-in: OAuth 2 with PKCE (`S256`) and dynamic client registration, discovery at `https://mos-systems.ch/.well-known/oauth-protected-resource` and `https://mos-systems.ch/.well-known/oauth-authorization-server`. Alternative: an API key from the Developer Portal (`https://mos-systems.ch/apps/developer`, MOS login and MOS PIN required; data queries need the MOS.API module), sent as `Authorization: Bearer <key>`. Never paste a key into a chat or commit it.
+- Profiles `crm`, `finanzen` and `projekte` narrow the tool set to one area; the tables above list tools, titles and scopes.
+- Client instructions above follow the vendors' documentation as of 15 December 2026; no client was tested against this server.
 
-## Assumptions
+### How to test it
 
-What is checked, and how:
+None of these calls changes data or needs credentials. The free profile allows 100 calls per day per IP. The commands are for bash or zsh; in Windows PowerShell use `curl.exe` and adapt the quoting.
 
-- **Against the hosted server, without a key** (2026-12-08 and 2026-12-12): `initialize`, `tools/list` (15 tools), `GET /health`, the CORS headers, the missing-key text and the HTTP 401 text for an invalid key match this code. `npm run compare:live` checks `initialize` and `tools/list`.
-- **Against the MOS source code** (2026-12-12): method, path and scope of all 15 live tools exist in MOS as listed in the table above, including the invoice status values.
-- **Not checked with a valid key.** The success format (the MOS JSON body as text) and the texts for HTTP 402, 403, 404 and 429 follow the MOS API, not a recorded live answer.
-- **Not available in MOS:** `GET /api/v1/public/ai/map` (live map for `mos_where_is`). The server does not call it unless `MOS_LIVE_MAP=true`.
-- OAuth is not offered. Authentication is the caller's API key.
-
-## How to test it
-
-```text
-How to test it
-
-1. Server: https://mcp.mos-systems.ch/mcp (Streamable HTTP, stateless, JSON responses).
-2. Liveness: curl -s https://mcp.mos-systems.ch/health
-   Expect {"ok":true,"service":"mos-systems","version":"1.0.0","transport":"streamable-http","mcp":"/mcp"}.
-3. initialize (no key needed):
-   curl -s https://mcp.mos-systems.ch/mcp \
-     -H 'content-type: application/json' \
-     -H 'accept: application/json, text/event-stream' \
-     -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"review","version":"0"}}}'
-   Expect serverInfo.name "mos-systems", version "1.0.0".
-4. tools/list with the same headers and {"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}.
-   Expect 15 tools on the hosted server. Read tools have readOnlyHint true. mos_create_webhook and mos_chat are writes. mos_delete_webhook has destructiveHint true. mos_chat is paid (MOS.Answer credit).
-5. tools/call mos_get_me without a key: the result has isError true and explains how to create a key. No data is returned.
-6. With a MOS API key (header Authorization: Bearer <key>; the company needs the MOS.API module), call mos_get_me, mos_list_contacts {"limit":5}, mos_list_invoices {"status":1}, and mos_list_projects. Use a key with read scopes only for review.
-7. Do not call mos_create_webhook, mos_delete_webhook, or mos_chat against production data unless you intend to; mos_chat spends MOS.Answer credits.
-8. From source: npm ci && npm test && npm run build && npm run smoke && npm run validate. npm run compare checks the 15 live tools against test/live-tools-list.json; deliberate changes that wait for the next deploy are listed in test/pending-deploy.json. npm run compare:live does the same against the hosted server.
-9. Local check with MCP Inspector, against this build: npm run build && MOS_TRANSPORT=http node dist/index.js, then point the Inspector at http://127.0.0.1:8787/mcp. Expect 16 tools, resources/list with mos://map, prompts/list with the five prompts, and tools/call mos_where_is {"aufgabe":"Mahnung"} to return /finance/reminders from the bundled map.
-```
-
-## Deutsch
-
-### Verbinden
-
-Jeder Werkzeug-Aufruf braucht einen MOS-API-Schlüssel aus dem Developer Portal des eigenen MOS-Kontos: <https://mos-systems.ch/apps/developer> (Login nötig, vorher einen MOS-PIN unter Persönliche Einstellungen → Sicherheit & Konto setzen). Voraussetzung ist das Modul MOS.API. Der Schlüssel beginnt mit `mos_live_…`. Geben Sie ihm nur die Scopes, die Sie brauchen.
-
-Er geht bei jeder Anfrage als `Authorization: Bearer …` oder `X-MOS-API-Key: …` mit. Der Server reicht ihn an MOS weiter und speichert ihn nicht. `initialize` und `tools/list` gehen ohne Schlüssel. OAuth gibt es nicht.
-
-### Werkzeuge
-
-Heute live: 15 Werkzeuge, nämlich Health, Schlüssel-Identität, OpenAPI, Kontakte, Rechnungen und Projekte (je Liste und Einzelansicht), Webhooks (auflisten, anlegen, deaktivieren, Zustellungen) sowie MOS.Answer (Chat und Guthaben). Mit der nächsten Auslieferung: `mos_where_is`, die Ressource `mos://map` und fünf Prompts. Lesende Werkzeuge sind als `readOnlyHint` markiert. `mos_create_webhook` und `mos_chat` schreiben, `mos_delete_webhook` ist destruktiv. `mos_chat` ist kostenpflichtig und verbraucht MOS.Answer-Guthaben.
-
-Rechnungsstatus: `1` offen, `2` bezahlt, `3` teilweise bezahlt, `4` überfällig, `5` storniert, `6` Entwurf. Der Live-Server beschriftet `4` noch als storniert und kennt nur `1`–`4`; korrigiert mit der nächsten Auslieferung. Listen liefern `{ data, meta: { total, limit, offset } }`.
-
-### Annahmen
-
-Ohne gültigen Schlüssel gegen den Live-Server geprüft (08.12. und 12.12.2026): `initialize`, `tools/list`, `/health`, CORS, die Meldung ohne Schlüssel und die HTTP-401-Meldung stimmen mit diesem Code überein. Methode, Pfad und Scope aller 15 Live-Werkzeuge sind im MOS-Quellcode belegt. Mit gültigem Schlüssel ist nichts getestet; Erfolgsformat und die Texte für HTTP 402, 403, 404 und 429 folgen der MOS-API, nicht einer aufgezeichneten Antwort. Den Kartenendpunkt `GET /api/v1/public/ai/map` gibt es in MOS noch nicht.
-
-### Testen
+1. Metadata of the free profile:
 
 ```bash
-npm ci && npm test && npm run build && npm run smoke && npm run validate
-npm run compare:live
+curl -s https://mos-systems.ch/mcp/free
 ```
 
-Der englische Abschnitt **How to test it** ist der Text für das Grok-Formular.
+2. `initialize`. Expect `serverInfo.name` "mos-systems" and version "1.0.0":
+
+```bash
+curl -s https://mos-systems.ch/mcp/free \
+  -H 'accept: application/json, text/event-stream' \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"test","version":"0"}}}'
+```
+
+3. `tools/list`. Expect 7 tools, all with `readOnlyHint: true`:
+
+```bash
+curl -s https://mos-systems.ch/mcp/free \
+  -H 'accept: application/json, text/event-stream' \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}'
+```
+
+4. OAuth discovery:
+
+```bash
+curl -s https://mos-systems.ch/.well-known/oauth-protected-resource
+curl -s https://mos-systems.ch/.well-known/oauth-authorization-server
+```
+
+5. From this repository: `npm run compare` (offline, README against the snapshots in `test/`) and `npm run compare:live` (live, without credentials).
+
+### Assumptions
+
+- Checked on 15 December 2026 without credentials: profile metadata of all six profiles, `initialize` and `tools/list` on `/mcp/free` and `/mcp/docs`, OAuth discovery.
+- Not checked: descriptions and parameters of the eight tools that need sign-in, the OAuth flow itself (registration, sign-in, token issue) and the API key path (Bearer header, Developer Portal, MOS.API module), the resource `mos://api/openapi.json` and the prompt `mos_api_integration` (taken from the platform source), client menus and configurations (vendor documentation, not tested), limits of the signed-in profiles, token lifetime and error formats.

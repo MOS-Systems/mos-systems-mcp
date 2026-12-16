@@ -6,14 +6,24 @@ import { applyPath, MosClient } from "./mosClient.js";
 import { SERVER_INSTRUCTIONS, SERVER_VERSION } from "./server.js";
 import { httpErrorText, MISSING_KEY_TEXT, TOOL_NAMES, TOOL_SPECS } from "./tools.js";
 
-/** Snapshot of tools/list from https://mcp.mos-systems.ch/mcp. */
-const LIVE = JSON.parse(readFileSync(new URL("../test/live-tools-list.json", import.meta.url), "utf8")) as {
+/** Snapshot of tools/list from the legacy server https://mcp.mos-systems.ch/mcp. */
+const LIVE = JSON.parse(readFileSync(new URL("../test/legacy-tools-list.json", import.meta.url), "utf8")) as {
   tools: Array<Record<string, unknown> & { name: string }>;
 };
 
-/** Deliberate differences to the snapshot until the next deploy (test/pending-deploy.json). */
-const PENDING = JSON.parse(readFileSync(new URL("../test/pending-deploy.json", import.meta.url), "utf8")) as {
-  changed: Record<string, { paths: string[] }>;
+/**
+ * Deliberate differences between the legacy code under src/ and the legacy snapshot above. They
+ * disappear once this build is deployed and the snapshot is pulled again. Everything not listed
+ * here must stay identical.
+ */
+const PENDING: { changed: Record<string, { paths: string[]; reason: string }> } = {
+  changed: {
+    mos_list_invoices: {
+      paths: ["description", "inputSchema.properties.status"],
+      reason:
+        "Invoice status 4 is overdue, not cancelled; 5 cancelled and 6 draft are now filterable (same values as the MOS REST API).",
+    },
+  },
 };
 
 /** Removes the listed dotted paths, so the rest of a tool can still be compared exactly. */
@@ -230,7 +240,10 @@ describe("HTTP surface", () => {
     expect(html).toContain("Version 1.0.0");
     expect(html).not.toMatch(/<script|<iframe|<img|<link|<form|\bsrc=|@import|url\(/i);
     for (const match of html.matchAll(/href="([^"]+)"/g)) {
-      expect(match[1]).toMatch(/^(\/health|https:\/\/(mos-systems\.ch|github\.com\/MOS-Systems\/mos-systems-mcp))$/);
+      // Legacy notice: the official server (/mcp, /mcp/free) and the README section on the legacy server.
+      expect(match[1]).toMatch(
+        /^(\/health|https:\/\/(mos-systems\.ch(\/mcp(\/free)?)?|github\.com\/MOS-Systems\/mos-systems-mcp(#eigenbau-legacy)?))$/,
+      );
     }
 
     const head = await handler(new Request("http://127.0.0.1/", { method: "HEAD" }));

@@ -28,7 +28,27 @@ export interface ServerConfig {
   liveMap: boolean;
   /** Largest request body the Node server reads, in bytes. Larger bodies get HTTP 413. */
   maxRequestBytes: number;
+  /** Deprecation notice of this legacy server: sent as HTTP headers on every response and shown on GET /. */
+  legacyNotice: LegacyNoticeConfig;
 }
+
+/**
+ * This server is the former self-built (legacy) MOS MCP server. The official server is
+ * https://mos-systems.ch/mcp. Every HTTP response carries Deprecation (RFC 9745),
+ * Link rel="successor-version" (RFC 5829) and, only when a date is set, Sunset (RFC 8594).
+ */
+export interface LegacyNoticeConfig {
+  /** MOS_SUCCESSOR_URL. Target of Link rel="successor-version" and of the notice on GET /. */
+  successorUrl: string;
+  /** MOS_DEPRECATION_DATE as Unix milliseconds (UTC). */
+  deprecationAt: number;
+  /** MOS_SUNSET_DATE as Unix milliseconds (UTC); undefined means no Sunset header. */
+  sunsetAt?: number;
+}
+
+export const DEFAULT_SUCCESSOR_URL = "https://mos-systems.ch/mcp";
+/** 15 December 2026, 00:00:00 UTC. */
+export const DEFAULT_DEPRECATION_DATE = "2026-12-15";
 
 export class ConfigError extends Error {
   constructor(message: string) {
@@ -57,7 +77,73 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     jsonResponse: env.MOS_MCP_JSON_RESPONSE === undefined ? true : parseBool(env.MOS_MCP_JSON_RESPONSE),
     liveMap: parseBool(env.MOS_LIVE_MAP),
     maxRequestBytes: parseInteger(env.MOS_MAX_REQUEST_BYTES, 1_000_000, 1_024, 50_000_000),
+    legacyNotice: parseLegacyNotice(env),
   };
+}
+
+/** Invalid values stop the start with a ConfigError, like every other setting in this file. */
+function parseLegacyNotice(env: Record<string, string | undefined>): LegacyNoticeConfig {
+  const successorUrl = parseSuccessorUrl(env.MOS_SUCCESSOR_URL?.trim() || DEFAULT_SUCCESSOR_URL);
+  const deprecationAt = parseUtcDate(env.MOS_DEPRECATION_DATE?.trim() || DEFAULT_DEPRECATION_DATE, "MOS_DEPRECATION_DATE");
+  const sunsetRaw = env.MOS_SUNSET_DATE?.trim();
+  const sunsetAt = sunsetRaw ? parseUtcDate(sunsetRaw, "MOS_SUNSET_DATE") : undefined;
+  if (sunsetAt !== undefined && sunsetAt < deprecationAt) {
+    // RFC 9745 section 4: the Sunset time must not be earlier than the Deprecation time.
+    throw new ConfigError("MOS_SUNSET_DATE must not be earlier than MOS_DEPRECATION_DATE.");
+  }
+  return { successorUrl, deprecationAt, sunsetAt };
+}
+
+function parseSuccessorUrl(value: string): string {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new ConfigError("MOS_SUCCESSOR_URL is not a valid URL.");
+  }
+  if (url.username || url.password) {
+    throw new ConfigError("MOS_SUCCESSOR_URL must not contain embedded credentials.");
+  }
+  if (url.protocol !== "https:" && !(url.protocol === "http:" && isLoopbackHost(url.hostname))) {
+    throw new ConfigError("MOS_SUCCESSOR_URL must use https (http is allowed only for localhost).");
+  }
+  if (url.search || url.hash) {
+    throw new ConfigError("MOS_SUCCESSOR_URL must not contain a query or fragment.");
+  }
+  // URL serialization percent-encodes characters such as < > " and spaces, so the value is safe in a Link header.
+  return url.href;
+}
+
+/**
+ * Accepts an ISO date (2026-12-15, read as 00:00:00 UTC) or an ISO UTC timestamp
+ * (2026-12-15T00:00:00Z). Returns Unix milliseconds rounded down to whole seconds.
+ */
+function parseUtcDate(value: string, name: string): number {
+  const match = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}):(\d{2})Z)?$/.exec(value);
+  if (!match) {
+    throw new ConfigError(`${name} must be an ISO date such as 2026-12-15 or 2026-12-15T00:00:00Z.`);
+  }
+  const [year, month, day, hour, minute, second] = match.slice(1).map((part) => Number(part ?? "0")) as [
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+  ];
+  const ms = Date.UTC(year, month - 1, day, hour, minute, second);
+  const check = new Date(ms);
+  if (
+    check.getUTCFullYear() !== year ||
+    check.getUTCMonth() !== month - 1 ||
+    check.getUTCDate() !== day ||
+    hour > 23 ||
+    minute > 59 ||
+    second > 59
+  ) {
+    throw new ConfigError(`${name} is not a valid calendar date.`);
+  }
+  return ms;
 }
 
 export function isLoopbackHost(hostname: string): boolean {

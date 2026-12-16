@@ -2,15 +2,15 @@
 name: mos-offerten-rechnungen
 description: >
   Offerten, Rechnungen, QR-Zahlteil, Mahnungen, Lieferscheine und Abos in MOS.
-  Use for Offerte, Rechnung, Mahnung, QR-Rechnung, Lieferschein. Calls mos_where_is first.
+  Use for Offerte, Rechnung, Mahnung, QR-Rechnung, Lieferschein. Check menu paths with mos_discover or mos_docs_search first.
   Sending, dunning and booking need an explicit yes. Nothing is deleted.
 ---
 
 # Offerten und Rechnungen
 
-Rufe `mos_where_is` auf, bevor du einen Menüpunkt oder eine Adresse nennst. Zuerst `mos-arbeiten` beachten. Versenden, verbuchen, Zahlung erfassen, mahnen und stornieren: nur mit ausdrücklichem Ja, nachdem Empfänger, Betrag und Text gezeigt wurden.
+Befrage zuerst `mos_discover` oder `mos_docs_search` (danach `mos_docs_read`), um Menüpunkt und Ablauf zu belegen, bevor du einen Menüpunkt oder eine Adresse nennst. Was die Doku nicht hergibt, als «prüfen» kennzeichnen statt zu raten. Zuerst `mos-arbeiten` beachten. Versenden, verbuchen, Zahlung erfassen, mahnen und stornieren: nur mit ausdrücklichem Ja, nachdem Empfänger, Betrag und Text gezeigt wurden.
 
-Nichts endgültig löschen. Passwörter nie im Chat. HTTP 402: Modul nicht gebucht. HTTP 429: warten.
+Nichts endgültig löschen. Passwörter nie im Chat. Meldung «Modul nicht gebucht» (HTTP 402) oder Wartemeldung (HTTP 429): nicht umgehen, der Person sagen.
 
 Der Skill `invoice-status` ist der kurze englische Leseablauf für Rechnungen. Die Orte stehen hier.
 
@@ -30,13 +30,13 @@ Seitenleiste «KUNDEN & VERKAUF» → «Belege»:
 
 ## Rechnungen lesen
 
-1. `mos_list_invoices`. Status: `1` offen, `2` bezahlt, `3` teilweise bezahlt, `4` überfällig, `5` storniert, `6` Entwurf. Offene Posten sind `1`, `3` und `4`. `limit` und `offset`. `meta.total` ist die Gesamtzahl.
-2. Nummer, Kunde, Betrag, Währung, `status_label` nur aus der Antwort.
-3. `mos_get_invoice` mit der `id` für die Positionen.
-4. Summen nur aus gelieferten Werten, je Währung getrennt. Ist `meta.total` grösser als die Liste, das sagen oder weiterblättern.
+1. `mos_invoices_list` (Anmeldung mit Scope `invoices:read` nötig; Filter und Blättern laut Werkzeugschema). Status laut MOS-REST-API (OpenAPI der Public-API v1, nicht über eine angemeldete Verbindung getestet): `1` offen, `2` bezahlt, `3` teilweise bezahlt, `4` überfällig, `5` storniert, `6` Entwurf. Offene Posten sind `1`, `3` und `4`.
+2. Nummer, Kunde, Betrag, Währung und Statusbezeichnung nur aus der Antwort.
+3. `mos_invoice_get` mit der Kennung der Rechnung aus der Liste für die Positionen.
+4. Summen nur aus gelieferten Werten, je Währung getrennt. Ist die Gesamtzahl laut Antwort grösser als die Liste, das sagen oder weiterblättern.
 5. «Überfällig» nur für Rechnungen mit Status `4`.
 
-Ohne Werkzeug: «Rechnungen» öffnen. Kennzahlen nur abschreiben.
+Ohne Anmeldung am Server: «Rechnungen» in der MOS-App öffnen. Kennzahlen nur abschreiben.
 
 ## Offerten
 

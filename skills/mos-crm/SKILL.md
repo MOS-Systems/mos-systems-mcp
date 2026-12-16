@@ -1,13 +1,13 @@
 ---
 name: mos-crm
 description: >
-  Kunden und Kontakte in MOS nachschlagen, anlegen oder archivieren. Use for Kunde,
-  Kontakt, CRM, Leads. Calls mos_where_is first, then mos_list_contacts. Never delete a customer.
+  Kunden und Kontakte in MOS nachschlagen (lesend über MCP); anlegen oder archivieren in der MOS-App, nur mit Ja. Use for Kunde,
+  Kontakt, CRM, Leads. Checks mos_discover or mos_docs_search first, then mos_contacts_search. Never delete a customer.
 ---
 
 # Kunden und Kontakte
 
-Rufe `mos_where_is` auf, bevor du einen Menüpunkt oder eine Adresse nennst. Zuerst `mos-arbeiten` beachten.
+Befrage zuerst `mos_discover` oder `mos_docs_search` (danach `mos_docs_read`), um Menüpunkt und Ablauf zu belegen, bevor du einen Menüpunkt oder eine Adresse nennst; was die Doku nicht hergibt, als «prüfen» kennzeichnen statt zu raten. Zuerst `mos-arbeiten` beachten.
 
 Nichts senden ohne ausdrückliches Ja. Nichts endgültig löschen: Kunden archivieren. Passwörter und API-Schlüssel nie im Chat. HTTP 402: Modul nicht gebucht, nichts aktivieren. HTTP 429: warten.
 
@@ -23,9 +23,9 @@ Der kurze Skill `crm-lookup` beschreibt denselben Leseablauf auf Englisch. Die S
 
 ## Nachschlagen (lesen, frei)
 
-1. `mos_list_contacts` mit `q` und einem kleinen `limit`. Welche Felder MOS durchsucht, ist nicht dokumentiert: bei keinem Treffer einen anderen Teil des Namens versuchen.
+1. `mos_contacts_search` mit dem Suchtext und einer kleinen Trefferzahl (Filter und Blättern laut Werkzeugschema). Welche Felder MOS durchsucht, ist nicht dokumentiert: bei keinem Treffer einen anderen Teil des Namens versuchen.
 2. Bei mehreren Treffern Name und Ort zeigen und fragen, welcher gemeint ist.
-3. `mos_get_contact` mit der `id`. Nur die gefragten Angaben zeigen.
+3. `mos_contact_get` mit der ID aus dem Treffer (laut Werkzeugschema). Nur die gefragten Angaben zeigen.
 4. Ohne Werkzeug: «Kunden» öffnen und suchen. Einen ehemaligen Kunden über den Filter «Archiviert» oder «Alle» finden.
 
 ## Anlegen oder ändern (Entwurf, nur mit Ja)
