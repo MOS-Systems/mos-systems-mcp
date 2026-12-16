@@ -36,48 +36,26 @@ Frühere Fassungen dieser Anleitung beschrieben das Bereitstellen des Eigenbau-S
 
 ## 3. npm-Paket (optional)
 
-Das Verzeichnis braucht kein npm-Paket, solange `server.json` einen Eintrag unter `remotes` hat. Das Paket dieses Repositorys enthielte den Legacy-Server aus `src/` für den lokalen stdio-Betrieb, nicht den offiziellen Server. Für den Eintrag des offiziellen Servers ist es nicht nötig; vor einer Veröffentlichung ausdrücklich entscheiden, ob ein Legacy-Paket gewollt ist. Ohne diesen Entscheid erhält `server.json` keinen Eintrag unter `packages`. `package.json` enthält `mcpName`; der Wert muss genau dem `name` in `server.json` entsprechen: `io.github.mos-systems/mos-systems-mcp`.
+Das Verzeichnis braucht kein npm-Paket, solange `server.json` einen Eintrag unter `remotes` hat. Das Paket dieses Repositorys enthielte den Legacy-Server aus `src/` für den lokalen stdio-Betrieb, nicht den offiziellen Server. Für den Eintrag des offiziellen Servers ist es nicht nötig; vor einer Veröffentlichung ausdrücklich entscheiden, ob ein Legacy-Paket gewollt ist. Ohne diesen Entscheid erhält `server.json` keinen Eintrag unter `packages`. `package.json` enthält `mcpName`; der Wert muss genau dem `name` in `server.json` entsprechen: `ch.mos-systems/mcp`.
 
 ## 4. Offizielles MCP-Verzeichnis (registry.modelcontextprotocol.io)
 
-Datei: `server.json` (Schema `https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json`). Name: `io.github.mos-systems/mos-systems-mcp`, Version `2.0.0`. Die Beschreibung ist höchstens 100 Zeichen lang (aktuell 97). Die Fernverbindung zeigt auf `https://mos-systems.ch/mcp`. Der Header `Authorization` ist optional (`isRequired: false`) und geheim markiert: Ohne ihn meldet sich der Client mit OAuth an; mit ihm sendet er einen MOS-API-Key als `Bearer`. Das Schema kennt kein eigenes Feld für OAuth.
+Datei: `server.json` (Schema `https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json`). Name: `ch.mos-systems/mcp`, Version `2.0.0`. Die Beschreibung ist höchstens 100 Zeichen lang (aktuell 97). Zwei Fernverbindungen: `https://mos-systems.ch/mcp` (Anmeldung mit OAuth) und `https://mos-systems.ch/mcp/free` (ohne Anmeldung). Es gibt keinen `Authorization`-Header im Eintrag; die Anmeldung läuft über OAuth, den API-Key beschreibt die README.
+
+Der Namensraum `ch.mos-systems` wird über die Domain nachgewiesen (DNS-TXT-Eintrag `v=MCPv1; k=ed25519; p=…` am Hauptnamen `mos-systems.ch`, seit 16.12.2026 gesetzt). Der private Schlüssel liegt ausserhalb des Repositorys und wird nie eingecheckt.
 
 ```bash
-brew install mcp-publisher        # oder die Binärdatei von https://github.com/modelcontextprotocol/registry/releases
-mcp-publisher login github --token <PERSOENLICHES_ZUGRIFFSTOKEN>
-mcp-publisher publish
+mcp-publisher validate server.json
+MCP_PRIVATE_KEY="$(openssl pkey -in <SCHLUESSEL.pem> -noout -text | sed -n '/priv:/,/pub:/p' | sed '1d;$d' | tr -d ' :\n')" mcp-publisher login dns --domain mos-systems.ch
+mcp-publisher publish server.json
 ```
 
-Wichtig (laut Dokumentation des Verzeichnisses, Stand 08.12.2026): Für einen Organisations-Namensraum (`io.github.mos-systems/…`) muss das GitHub-Konto **Owner** der Organisation sein. Der einfache Aufruf `mcp-publisher login github` ohne Token gibt derzeit nur den persönlichen Namensraum frei (bekannte Einschränkung, Issue #1468 im Registry-Repository). Darum entweder:
-
-- ein Personal Access Token verwenden (klassisch mit Scope `read:org`, ein Fine-grained-Token braucht Leserecht auf die Organisationsmitglieder). Das Token nie ins Repository legen und nach dem Veröffentlichen widerrufen.
-- oder per GitHub Actions mit OIDC veröffentlichen.
-- oder den Namensraum über die Domain nachweisen (nächster Abschnitt).
+Das Anmelde-Token der Registry gilt nur 5 Minuten. Eine Version lässt sich nur einmal veröffentlichen.
 
 Prüfen:
 
 ```bash
-curl -s "https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.mos-systems/mos-systems-mcp"
-```
-
-Stand 15.12.2026: Der Server ist im offiziellen MCP-Verzeichnis nicht gelistet (Suche nach `mos-systems` und `io.github.mos-systems` ohne Treffer, direkte Abfrage von `io.github.mos-systems/mos-systems-mcp` mit 404). Die Veröffentlichung nach diesem Schritt steht aus.
-
-
-### Optional: eigener Namensraum `ch.mos-systems/mcp` über die Domain
-
-Damit der Eintrag unter der Firmendomain statt unter `io.github.…` erscheint, einmal die Domain nachweisen:
-
-```bash
-openssl genpkey -algorithm Ed25519 -out mos-registry-key.pem          # Schlüssel sicher aufbewahren, nie einchecken
-PUBLIC_KEY="$(openssl pkey -in mos-registry-key.pem -pubout -outform DER | tail -c 32 | base64)"
-echo "mos-systems.ch. IN TXT \"v=MCPv1; k=ed25519; p=${PUBLIC_KEY}\""
-```
-
-Diesen TXT-Eintrag in Cloudflare am Hauptnamen `mos-systems.ch` anlegen (nicht unter `_mcp-auth.`). Die genauen Befehle stehen in der Dokumentation: <https://github.com/modelcontextprotocol/registry/blob/main/docs/modelcontextprotocol-io/authentication.mdx>. Dann in `server.json` den Namen auf `ch.mos-systems/mcp` ändern (und `mcpName` in `package.json` gleich) und veröffentlichen:
-
-```bash
-mcp-publisher login dns --domain mos-systems.ch --private-key "$(openssl pkey -in mos-registry-key.pem -outform DER | tail -c 32 | xxd -p -c 64)"
-mcp-publisher publish
+curl -s "https://registry.modelcontextprotocol.io/v0.1/servers?search=ch.mos-systems/mcp"
 ```
 
 ## 5. Aufnahme in die GitHub-MCP-Liste
@@ -87,7 +65,7 @@ GitHub pflegt die Liste unter <https://github.com/mcp> von Hand. Anfragen laufen
 ```text
 Request: add MOS Systems to the GitHub MCP registry
 
-Name: io.github.mos-systems/mos-systems-mcp
+Name: ch.mos-systems/mcp
 Repository: https://github.com/MOS-Systems/mos-systems-mcp
 Remote (Streamable HTTP): https://mos-systems.ch/mcp
 No sign-in (free profile): https://mos-systems.ch/mcp/free

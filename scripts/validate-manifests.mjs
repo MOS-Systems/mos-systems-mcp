@@ -337,20 +337,18 @@ if (serverJson) {
   else {
     if (remote.type !== "streamable-http") fail(`server.json: remotes[0].type ${remote.type}, expected streamable-http`);
     if (remote.url !== OFFICIAL_URL) fail(`server.json: remotes[0].url ${remote.url}, expected ${OFFICIAL_URL}`);
-    const headers = Array.isArray(remote.headers) ? remote.headers : [];
-    if (!Array.isArray(remote.headers)) fail("server.json: remotes[0].headers must be an array");
-    for (const header of headers) {
-      if (header.name === OLD_HEADER) fail(`server.json: header ${OLD_HEADER} must be removed`);
-    }
-    const auth = headers.find((header) => header.name === "Authorization");
-    if (!auth) fail("server.json: header Authorization missing");
-    else {
-      if (auth.isRequired !== false) fail("server.json: header Authorization must have isRequired false");
-      for (const [name, variable] of Object.entries(auth.variables ?? {})) {
-        if (variable.isRequired !== false) fail(`server.json: variable ${name} of the Authorization header must have isRequired false`);
-      }
-    }
+    if (remote.headers !== undefined) fail("server.json: remotes[0].headers must be absent (OAuth only, decision 16.12.2026)");
   }
+  const free = serverJson.remotes?.[1];
+  if (!free || free.type !== "streamable-http" || free.url !== OFFICIAL_URL + "/free") {
+    fail("server.json: remotes[1] must be streamable-http " + OFFICIAL_URL + "/free");
+  } else if (free.headers !== undefined) {
+    fail("server.json: remotes[1].headers must be absent (free profile, no sign-in)");
+  }
+  if (!Array.isArray(serverJson.remotes) || serverJson.remotes.length !== 2) {
+    fail(`server.json: remotes has ${serverJson.remotes?.length ?? 0} entries, expected 2`);
+  }
+  if (serverJson.name !== "ch.mos-systems/mcp") fail("server.json: name must be ch.mos-systems/mcp");
 }
 
 const pkg = readJson("package.json");

@@ -49,7 +49,7 @@ The long version is the README section **How to test it**, repeated at the end o
 | Public repository | https://github.com/MOS-Systems/mos-systems-mcp |
 | MCP server URL | https://mos-systems.ch/mcp |
 | MCP server URL without sign-in | https://mos-systems.ch/mcp/free |
-| MCP Registry name | `io.github.mos-systems/mos-systems-mcp` (`server.json`) |
+| MCP Registry name | `ch.mos-systems/mcp` (`server.json`) |
 | Version | 2.0.0 |
 | GitHub topics | mcp, mcp-server, grok, cursor, crm, invoicing, swiss, sme, mos-systems |
 | License | MIT |
@@ -87,7 +87,7 @@ Also offered: the resource `mos://api/openapi.json` (OpenAPI 3.1 of the MOS Publ
 - `.cursor-plugin/plugin.json`: Cursor / Grok Build manifest, logo, skills, rule and `mcp.json`; no settings
 - `plugin.json`: Agent Plugins manifest
 - `mcp.json`: Streamable HTTP to the fixed URL `https://mos-systems.ch/mcp`, no headers (sign-in with OAuth); the free profile `/mcp/free` and the API key variant are set up by hand as described in the README
-- `server.json`: entry for the official MCP Registry; the `Authorization` header is optional
+- `server.json`: entry for the official MCP Registry (`ch.mos-systems/mcp`); remotes `https://mos-systems.ch/mcp` (OAuth) and `https://mos-systems.ch/mcp/free` (no sign-in); no `Authorization` header
 - `skills/`: 20 skills (lookups, daily briefing, module guides with menu paths from the MOS documentation)
 - `rules/mos-data.mdc`: use only the read-only MOS tools for facts, never invent records, never ask for a key in the chat
 - `README.md`: tools, profiles, sign-in, client setup, assumptions, and the test script below
