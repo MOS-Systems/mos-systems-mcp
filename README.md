@@ -216,12 +216,19 @@ Das Freiprofil ist je IP begrenzt. claude.ai und Claude Desktop verbinden eigene
 
 ### Claude
 
-**claude.ai und Claude Desktop (eigener Connector).** Laut Herstellerdoku: Connectors-Seite (`claude.ai/customize/connectors`), «+ Add», «Add custom connector», Name und Server-URL eintragen, «Connect». Als Anmeldung «OAuth» mit «Automatic registration (DCR)» wählen; für das Freiprofil die Server-URL `https://mos-systems.ch/mcp/free` mit «No sign-in». Die Herstellerdoku nennt auch «API key» mit «Send as: Authorization: Bearer». Im Free-Tarif ist höchstens ein eigener Connector möglich. Menünamen können abweichen, nicht getestet. Quelle: <https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp>
+**claude.ai und Claude Desktop (eigener Connector).** Entfernte Server trägt man nicht in `claude_desktop_config.json` ein. Diese Datei gilt für lokale Server. Claude, auch die Desktop-App, verbindet entfernte Connectors von den Servern von Anthropic aus, nicht vom eigenen Rechner. Weg laut Hilfeseite (abgerufen am 16.12.2026): Connectors-Seite (`claude.ai/customize/connectors`), «+ Add», «Add custom connector», die URL eintragen, «Continue», den vorgeschlagenen Namen prüfen, die Anmeldung wählen, «Add». Für den offiziellen Server «OAuth» und «Automatic registration (DCR)» (der Server bietet dynamische Client-Registrierung; «Claude's OAuth client (CIMD)» nur, wenn MOS das ausdrücklich unterstützt, das ist hier nicht belegt). Für das Freiprofil «No sign-in». «API key» mit «Send as: Authorization: Bearer» nennt die Hilfeseite ebenfalls. Im Free-Tarif ist höchstens ein eigener Connector möglich. Der Klickweg ist nicht getestet. Quelle: <https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp>
 
 ```text
-Name:        MOS Systems
-Server-URL:  https://mos-systems.ch/mcp        (OAuth)
-Server-URL:  https://mos-systems.ch/mcp/free   (Freiprofil, «No sign-in»)
+Name:            MOS Systems
+URL:             https://mos-systems.ch/mcp
+Sign-in method:  OAuth
+OAuth client:    Automatic registration (DCR)
+```
+
+```text
+Name:            MOS Systems (ohne Anmeldung)
+URL:             https://mos-systems.ch/mcp/free
+Sign-in method:  No sign-in
 ```
 
 **Claude Code.** Quelle: <https://code.claude.com/docs/en/mcp> (nicht getestet).
@@ -263,7 +270,7 @@ Die Ordner unter [`skills/`](skills) lassen sich als Claude-Skills verwenden (je
 
 ### Cursor
 
-Die Herstellerdoku unter `cursor.com/docs` leitet heute auf `docs.grok.com/build/…` weiter und nennt das Produkt dort «Grok Build»; Dateinamen und Pfade heissen weiterhin `.cursor/…`. Quellen: <https://docs.grok.com/build/agents-window/mcp> und <https://docs.grok.com/build/agents-window/reference/plugins.md> (nicht getestet).
+Die Herstellerdoku unter `https://cursor.com/docs/mcp` ist am 16.12.2026 dieselbe Seite wie <https://docs.grok.com/build/agents-window/mcp> (Stand der Seite 09.12.2026) und nennt das Produkt «Grok Build». Dateinamen und Pfade heissen weiterhin `.cursor/…`. Ein entfernter Server steht dort mit `url` (Streamable HTTP oder SSE), ohne Feld `type`. OAuth läuft mit PKCE und dynamischer Registrierung, sobald der Server die Metadaten veröffentlicht; ein statischer Client ist für MOS nicht nötig. Quellen: <https://docs.grok.com/build/agents-window/mcp> und <https://docs.grok.com/build/agents-window/reference/plugins.md> (Klickweg nicht getestet).
 
 OAuth, Datei `.cursor/mcp.json` (Projekt) oder `~/.cursor/mcp.json` (alle Projekte). Laut Herstellerdoku meldet sich der Client mit PKCE und dynamischer Registrierung an:
 
@@ -305,9 +312,9 @@ Den «Entwicklermodus» braucht es laut Hilfeseite nicht mehr; andere Seiten von
 
 ### Grok
 
-**grok.com.** Laut Herstellerdoku: `grok.com/connectors`, «New Connector», «Custom», MCP-Server-URL eintragen (`https://mos-systems.ch/mcp` oder `https://mos-systems.ch/mcp/free`). Einzelheiten zur Anmeldung nennt die Herstellerseite nicht. Menünamen können abweichen, nicht getestet. Quelle: <https://docs.grok.com/grok/connectors.md>
+**grok.com.** Laut Herstellerdoku (Seite Stand 10.10.2026, abgerufen am 16.12.2026): `grok.com/connectors`, «New Connector», «Custom», MCP-Server-URL eintragen (`https://mos-systems.ch/mcp` oder `https://mos-systems.ch/mcp/free`). Die Seite beschreibt kein JSON für diesen Dialog und keine Einzelheiten zur Anmeldung. Der Server muss öffentlich erreichbar sein. Menünamen können abweichen, nicht getestet. Quelle: <https://docs.grok.com/grok/connectors.md>
 
-**xAI-API.** Die Responses-API kennt ein Werkzeug vom Typ `mcp` mit `server_url` und `server_label` (Pflicht) sowie optional `headers`. Ein Eintrag für das Freiprofil, gebildet aus den dokumentierten Feldern (nicht getestet). Quelle: <https://docs.grok.com/developers/tools/remote-mcp.md>
+**xAI-API.** Die Responses-API kennt ein Werkzeug vom Typ `mcp`. Pflichtfelder laut Doku (Seite Stand 09.12.2026, abgerufen am 16.12.2026): `server_url` und `server_label`. Transporte: Streaming HTTP und SSE. Optional `headers` und `authorization`. Ein Eintrag für das Freiprofil, gebildet aus den dokumentierten Feldern (nicht getestet). Quelle: <https://docs.grok.com/developers/tools/remote-mcp.md>
 
 ```json
 {
@@ -374,7 +381,10 @@ Abgleich dieses Repositorys:
 ```bash
 npm run compare        # offline: README gegen die Snapshots test/official-profiles.json und test/official-free-tools.json
 npm run compare:live   # holt ohne Zugangsdaten die Metadaten der sechs Profile sowie initialize und tools/list von /mcp/free
+npm run smoke:live     # offizieller MCP-SDK-Client gegen die Live-Endpunkte, ohne Anmeldung (nicht in CI)
 ```
+
+`npm run smoke:live` verbindet mit Streamable HTTP (und mit SSE, falls Streamable HTTP scheitert), führt `initialize` und `tools/list` aus und ruft ein Werkzeug ohne Anmeldung auf. Geprüft werden `https://mos-systems.ch/mcp`, `https://mos-systems.ch/mcp/free` und der Eigenbau-Server aus [Eigenbau (Legacy)](#eigenbau-legacy). Das Ergebnis des Laufs vom 16.12.2026 steht in [`docs/SMOKE.md`](docs/SMOKE.md). Der Klickweg in Claude Desktop, Cursor und Grok bleibt nicht getestet.
 
 ## Annahmen
 
@@ -390,13 +400,13 @@ Nicht geprüft:
 - Der OAuth-Ablauf selbst (Registrierung, Anmeldung, Token-Ausgabe): nur die Discovery-Adressen wurden abgerufen.
 - Der API-Key-Weg (Kopfzeile `Authorization: Bearer`, Developer Portal mit MOS-PIN, Modul MOS.API): Angaben von MOS Systems, nicht mit einem Schlüssel geprüft.
 - Ressource `mos://api/openapi.json` und Prompt `mos_api_integration`: aus dem Quellstand der Plattform, nicht live abgerufen.
-- Die Klickwege und Konfigurationen der Clients (Claude, Cursor, ChatGPT, Grok): aus der Herstellerdokumentation, nicht getestet.
+- Die Klickwege in Claude Desktop, Cursor, ChatGPT und Grok: aus der Herstellerdokumentation, abgerufen am 16.12.2026, nicht getestet. Der SDK-Client gegen die Live-Endpunkte: [`docs/SMOKE.md`](docs/SMOKE.md).
 - Limits der angemeldeten Profile (die Metadaten nennen keines), Gültigkeitsdauer der Token und die Form der Fehlerantworten.
 
 ## Eigenbau (Legacy)
 
 <!-- legacy:start -->
-Der Code unter `src/` ist der frühere Eigenbau-Server dieses Repositorys. Er läuft unter `https://mcp.mos-systems.ch/mcp`, kennt nur den API-Key (kein OAuth) und hat andere Werkzeugnamen als der offizielle Server. Er ist kein offizieller Weg mehr und bekommt keine neuen Funktionen. Live liefert er 15 Werkzeuge; der Stand unter `src/` (mit `mos_where_is`, Ressource `mos://map`, Infoseite und korrigierter Beschriftung des Rechnungsstatus) ist dort nicht ausgeliefert, ebenso der vorbereitete Hinweis auf den Nachfolger. Entschieden am 15.12.2026: Der Eigenbau läuft für eine Übergangsfrist bis zum 15.03.2027 weiter und wird danach abgeschaltet.
+Der Code unter `src/` ist der frühere Eigenbau-Server dieses Repositorys. Er läuft unter `https://mcp.mos-systems.ch/mcp`, kennt nur den API-Key (kein OAuth) und hat andere Werkzeugnamen als der offizielle Server. Er ist kein offizieller Weg mehr und bekommt keine neuen Funktionen. Live liefert er 15 Werkzeuge; der Stand unter `src/` (mit `mos_where_is`, Ressource `mos://map`, Infoseite und korrigierter Beschriftung des Rechnungsstatus) ist dort nicht ausgeliefert. Der Veraltet-Hinweis (Variante A) ist am 16.12.2026 zur Auslieferung freigegeben: jede Antwort setzt `Deprecation` und `Link`, und ohne leeres `MOS_SUNSET_DATE` auch `Sunset` auf den 15.03.2027. Die Infoseite nennt diese Abschaltung. Ein Merge nach `main` liefert den Host nicht aus. Die Schritte stehen in [`docs/DEPLOY_PLESK.md`](docs/DEPLOY_PLESK.md). [`test/pending-deploy.json`](test/pending-deploy.json) bleibt gefüllt, bis der Host den Hinweis liefert und `npm run compare:live` zu den Snapshots passt. Entschieden am 15.12.2026: Der Eigenbau läuft für eine Übergangsfrist bis zum 15.03.2027 weiter und wird danach abgeschaltet.
 
 Wer den Eigenbau nutzt, stellt auf `https://mos-systems.ch/mcp` um:
 
@@ -433,7 +443,7 @@ MOS Systems is Swiss business software for small and medium-sized companies. Its
 - No sign-in: `https://mos-systems.ch/mcp/free` (7 tools, 10 per minute, 100 per day per IP) and `https://mos-systems.ch/mcp/docs` (3 tools, 30 per minute, 300 per day per IP).
 - Sign-in: OAuth 2 with PKCE (`S256`) and dynamic client registration, discovery at `https://mos-systems.ch/.well-known/oauth-protected-resource` and `https://mos-systems.ch/.well-known/oauth-authorization-server`. Alternative: an API key from the Developer Portal (`https://mos-systems.ch/apps/developer`, MOS login and MOS PIN required; data queries need the MOS.API module), sent as `Authorization: Bearer <key>`. Never paste a key into a chat or commit it.
 - Profiles `crm`, `finanzen` and `projekte` narrow the tool set to one area; the tables above list tools, titles and scopes.
-- Client instructions above follow the vendors' documentation as of 15 December 2026; no client was tested against this server.
+- Client instructions above follow the vendors' documentation. The pages were read again on 16 December 2026. The click paths in Claude Desktop, Cursor / Grok Build and Grok were not tested. `npm run smoke:live` runs the official MCP SDK client against the live endpoints; the result is in `docs/SMOKE.md`.
 
 ### How to test it
 

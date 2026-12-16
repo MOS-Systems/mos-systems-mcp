@@ -39,6 +39,7 @@
     "dev": "tsx src/index.ts",
     "test": "vitest run",
     "smoke": "node scripts/inspector-smoke.mjs",
+    "smoke:live": "node scripts/smoke-live.mjs",
     "validate": "node scripts/validate-manifests.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "compare": "node scripts/compare-live.mjs",

@@ -1,0 +1,13 @@
+{
+  "note": "Der Legacy-Host liefert den Veraltet-Hinweis (Variante A, Abschaltung 15.03.2027) noch nicht. Diese Datei bleibt gefüllt, bis https://mcp.mos-systems.ch die Kopfzeilen Deprecation, Link und Sunset sowie die Infoseite auf GET / ausliefert und npm run compare:live identisch mit den Snapshots des offiziellen Servers ist. Ein Merge nach main liefert den Host nicht aus. compare:live prüft https://mos-systems.ch/mcp, nicht diesen Host.",
+  "host": "https://mcp.mos-systems.ch",
+  "variant": "A",
+  "approved": "2026-12-16",
+  "sunset": "2027-03-15",
+  "changed": {
+    "legacy-notice": {
+      "paths": ["Deprecation", "Link", "Sunset", "GET /"],
+      "reason": "Hinweis ist im Baum freigegeben und auf dem Host noch nicht ausgeliefert."
+    }
+  }
+}

@@ -49,6 +49,11 @@ export interface LegacyNoticeConfig {
 export const DEFAULT_SUCCESSOR_URL = "https://mos-systems.ch/mcp";
 /** 15 December 2026, 00:00:00 UTC. */
 export const DEFAULT_DEPRECATION_DATE = "2026-12-15";
+/**
+ * 15 March 2027, 00:00:00 UTC. Approved for delivery on 16 December 2026 (variant A).
+ * Used when MOS_SUNSET_DATE is unset. An explicit empty value omits the Sunset header.
+ */
+export const DEFAULT_SUNSET_DATE = "2027-03-15";
 
 export class ConfigError extends Error {
   constructor(message: string) {
@@ -85,13 +90,29 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
 function parseLegacyNotice(env: Record<string, string | undefined>): LegacyNoticeConfig {
   const successorUrl = parseSuccessorUrl(env.MOS_SUCCESSOR_URL?.trim() || DEFAULT_SUCCESSOR_URL);
   const deprecationAt = parseUtcDate(env.MOS_DEPRECATION_DATE?.trim() || DEFAULT_DEPRECATION_DATE, "MOS_DEPRECATION_DATE");
-  const sunsetRaw = env.MOS_SUNSET_DATE?.trim();
-  const sunsetAt = sunsetRaw ? parseUtcDate(sunsetRaw, "MOS_SUNSET_DATE") : undefined;
-  if (sunsetAt !== undefined && sunsetAt < deprecationAt) {
-    // RFC 9745 section 4: the Sunset time must not be earlier than the Deprecation time.
+  const sunsetAt = parseSunset(env, deprecationAt);
+  return { successorUrl, deprecationAt, sunsetAt };
+}
+
+/**
+ * Unset means the approved shutdown date. An explicit empty string omits Sunset,
+ * so a deployment can still turn the header off without a code change.
+ */
+function parseSunset(env: Record<string, string | undefined>, deprecationAt: number): number | undefined {
+  if (env.MOS_SUNSET_DATE === undefined) {
+    return sunsetNotBefore(parseUtcDate(DEFAULT_SUNSET_DATE, "MOS_SUNSET_DATE"), deprecationAt);
+  }
+  const raw = env.MOS_SUNSET_DATE.trim();
+  if (raw === "") return undefined;
+  return sunsetNotBefore(parseUtcDate(raw, "MOS_SUNSET_DATE"), deprecationAt);
+}
+
+function sunsetNotBefore(sunsetAt: number, deprecationAt: number): number {
+  // RFC 9745 section 4: the Sunset time must not be earlier than the Deprecation time.
+  if (sunsetAt < deprecationAt) {
     throw new ConfigError("MOS_SUNSET_DATE must not be earlier than MOS_DEPRECATION_DATE.");
   }
-  return { successorUrl, deprecationAt, sunsetAt };
+  return sunsetAt;
 }
 
 function parseSuccessorUrl(value: string): string {
