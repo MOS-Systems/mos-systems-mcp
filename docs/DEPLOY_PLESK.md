@@ -112,13 +112,13 @@ access-control-expose-headers: Mcp-Session-Id, MCP-Protocol-Version, Deprecation
 
 `/health` still returns `{"ok":true,"service":"mos-systems","version":"1.0.0","transport":"streamable-http","mcp":"/mcp"}`. `GET /` contains `Veraltet` and `15.03.2027`. There is no `sunset:` line only when `MOS_SUNSET_DATE` is set to an empty string.
 
-`curl -sI` sends `HEAD`, which the app answers on `/`. For `/health` the second command uses `GET`, because the app serves only `GET /health` (a `HEAD` request there gets 404, with the same headers). If the first command still shows `x-powered-by: PleskLin` and none of these headers, the Plesk default page is served before the app (see «Info page on `/`» above).
+`curl -sI` sends `HEAD`, which the app answers on `/` and on `/health`. If the first command still shows `x-powered-by: PleskLin` and none of these headers, the Plesk default page is served before the app (see «Info page on `/`» above).
 
 The automated tests (`src/legacy-hinweis.test.ts`) cover the headers and the notice without network access.
 
 ## After a merge
 
-Merging this repository to `main` runs `.github/workflows/ci.yml` only: `npm run validate`, `npm test`, `npm run build`, `npm run smoke` (local build) and `npm run compare` (offline). That workflow does not upload files, does not change DNS, and does not restart Plesk, Cloudflare, Vercel or the Worker. `vercel.json` and `wrangler.toml` are not wired to a deploy job. Nothing in this repository holds Plesk, Cloudflare or registry credentials, and this change does not add any.
+Merging this repository to `main` runs `.github/workflows/ci.yml` only: `npm run typecheck`, `npm run validate`, `npm test`, `npm run build`, `npm run smoke` (local build) and `npm run compare` (offline). That workflow does not upload files, does not change DNS, and does not restart Plesk, Cloudflare, Vercel or the Worker. `vercel.json` and `wrangler.toml` are not wired to a deploy job. Nothing in this repository holds Plesk, Cloudflare or registry credentials, and this change does not add any.
 
 To put variant A live, someone with access to the Plesk panel for `mcp.mos-systems.ch` does the following. This change does not do it.
 

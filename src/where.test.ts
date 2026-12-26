@@ -31,7 +31,7 @@ interface Captured {
 
 function recordingFetch(reply: (call: Captured) => Response) {
   const calls: Captured[] = [];
-  const impl = (async (input: URL | RequestInfo, init?: RequestInit) => {
+  const impl = (async (input: string | URL | Request, init?: RequestInit) => {
     const call: Captured = {
       url: input.toString(),
       method: init?.method ?? "GET",
@@ -56,7 +56,7 @@ async function rpc(
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
     }),
   );
-  return { status: response.status, body: await response.json() };
+  return { status: response.status, body: (await response.json()) as any };
 }
 
 const key = { authorization: "Bearer mos_live_test" };

@@ -20,6 +20,16 @@ export const MISSING_KEY_TEXT =
   `Kein MOS-API-Key auf diesem Request. Senden Sie Authorization: Bearer mos_live_… oder den Header X-MOS-API-Key. Schlüssel anlegen: ${DEVELOPER_URL} — zuerst einen MOS-PIN unter Persönliche Einstellungen → Sicherheit & Konto setzen. ` +
   `No MOS API key on this request. Send Authorization: Bearer mos_live_… or the X-MOS-API-Key header. Create a key at ${DEVELOPER_URL} after setting a MOS-PIN under Personal settings → Security & account.`;
 
+/** Documented as HTTPS. `z.string().url()` also accepts javascript:, http: and URLs with credentials. */
+export function isHttpsWebhookUrl(value: string): boolean {
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "https:" && parsed.username === "" && parsed.password === "";
+  } catch {
+    return false;
+  }
+}
+
 const id = z
   .union([z.string().min(1), z.number().int().positive()])
   .describe("Ressourcen-ID. Im Portal-Beispiel numerisch. / Resource id. Numeric in the portal example.");
@@ -122,7 +132,13 @@ export const TOOL_SPECS: ToolSpec[] = [
     path: "/api/v1/public/webhooks",
     annotations: WRITE,
     input: {
-      url: z.string().url().describe("HTTPS-Ziel-URL / HTTPS target URL."),
+      url: z
+        .string()
+        .url()
+        .refine(isHttpsWebhookUrl, {
+          message: "HTTPS-URL ohne eingebettete Zugangsdaten. / HTTPS URL without embedded credentials.",
+        })
+        .describe("HTTPS-Ziel-URL / HTTPS target URL."),
       events: z.array(z.string().min(1).max(80)).min(1).max(50).describe("Event-Namen / Event names."),
       secret: z
         .string()
@@ -201,9 +217,9 @@ export function registerTools(server: McpServer, config: ServerConfig, client: M
             body: spec.body?.(args),
             credentials,
           });
-          return toResult(response, credentials?.apiKey);
+          return toResult(response, secretsFrom(credentials, args));
         } catch (error) {
-          return failure(error, credentials?.apiKey);
+          return failure(error, secretsFrom(credentials, args));
         }
       },
     );
@@ -216,13 +232,13 @@ function pick(args: Args, keys: string[] | undefined): Record<string, unknown> {
   return out;
 }
 
-export function toResult(response: MosResponse, apiKey: string | undefined): CallToolResult {
+export function toResult(response: MosResponse, secrets: Array<string | undefined>): CallToolResult {
   if (response.ok) {
     const body = typeof response.body === "string" ? response.body : JSON.stringify(response.body ?? null, null, 2);
-    return { content: [{ type: "text", text: redactSecrets(body, [apiKey]) }] };
+    return { content: [{ type: "text", text: redactSecrets(body, secrets) }] };
   }
   return {
-    content: [{ type: "text", text: redactSecrets(httpErrorText(response), [apiKey]) }],
+    content: [{ type: "text", text: redactSecrets(httpErrorText(response), secrets) }],
     isError: true,
   };
 }
@@ -276,10 +292,14 @@ function mosSaid(body: unknown): string | undefined {
   return undefined;
 }
 
-function failure(error: unknown, apiKey: string | undefined): CallToolResult {
+function secretsFrom(credentials: CallerCredentials | undefined, args: Args): Array<string | undefined> {
+  return [credentials?.apiKey, typeof args.secret === "string" ? args.secret : undefined];
+}
+
+function failure(error: unknown, secrets: Array<string | undefined>): CallToolResult {
   if (error instanceof MissingApiKeyError) {
     return { content: [{ type: "text", text: MISSING_KEY_TEXT }], isError: true };
   }
   const message = error instanceof MosClientError || error instanceof Error ? error.message : "MOS request failed";
-  return { content: [{ type: "text", text: redactSecrets(message, [apiKey]) }], isError: true };
+  return { content: [{ type: "text", text: redactSecrets(message, secrets) }], isError: true };
 }

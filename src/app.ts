@@ -56,14 +56,16 @@ export function createFetchHandler(
       return withCors(new Response(null, { status: 204 }));
     }
 
-    if (request.method === "GET" && url.pathname === "/health") {
-      return withCors(
-        json(
-          { ok: true, service: "mos-systems", version: SERVER_VERSION, transport: "streamable-http", mcp: "/mcp" },
-          200,
-          { "cache-control": "no-store" },
-        ),
+    if ((request.method === "GET" || request.method === "HEAD") && url.pathname === "/health") {
+      const response = json(
+        { ok: true, service: "mos-systems", version: SERVER_VERSION, transport: "streamable-http", mcp: "/mcp" },
+        200,
+        { "cache-control": "no-store" },
       );
+      if (request.method === "HEAD") {
+        return withCors(new Response(null, { status: 200, headers: response.headers }));
+      }
+      return withCors(response);
     }
 
     if ((request.method === "GET" || request.method === "HEAD") && url.pathname === "/") {
