@@ -384,6 +384,18 @@ npm run compare:live   # holt ohne Zugangsdaten die Metadaten der sechs Profile 
 npm run smoke:live     # offizieller MCP-SDK-Client gegen die Live-Endpunkte, ohne Anmeldung (nicht in CI)
 ```
 
+Lokale Prüfungen ohne Netz (dieselben Schritte wie in CI, Node 20 oder neuer):
+
+```bash
+npm ci
+npm run typecheck   # Produktionscode und Tests
+npm run validate
+npm test
+npm run build
+npm run smoke
+npm run compare
+```
+
 `npm run smoke:live` verbindet mit Streamable HTTP (und mit SSE, falls Streamable HTTP scheitert), führt `initialize` und `tools/list` aus und ruft ein Werkzeug ohne Anmeldung auf. Geprüft werden `https://mos-systems.ch/mcp`, `https://mos-systems.ch/mcp/free` und der Eigenbau-Server aus [Eigenbau (Legacy)](#eigenbau-legacy). Das Ergebnis des Laufs vom 16.12.2026 steht in [`docs/SMOKE.md`](docs/SMOKE.md). Der Klickweg in Claude Desktop, Cursor und Grok bleibt nicht getestet.
 
 ## Annahmen
@@ -480,7 +492,7 @@ curl -s https://mos-systems.ch/.well-known/oauth-protected-resource
 curl -s https://mos-systems.ch/.well-known/oauth-authorization-server
 ```
 
-5. From this repository: `npm run compare` (offline, README against the snapshots in `test/`) and `npm run compare:live` (live, without credentials).
+5. From this repository: `npm run compare` (offline, README against the snapshots in `test/`) and `npm run compare:live` (live, without credentials). Local checks without network: `npm ci`, `npm run typecheck`, `npm run validate`, `npm test`, `npm run build`, `npm run smoke`, `npm run compare`.
 
 ### Assumptions
 

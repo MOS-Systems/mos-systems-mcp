@@ -63,7 +63,7 @@ interface Captured {
 
 function recordingFetch(reply: (call: Captured) => Response) {
   const calls: Captured[] = [];
-  const impl = (async (input: URL | RequestInfo, init?: RequestInit) => {
+  const impl = (async (input: string | URL | Request, init?: RequestInit) => {
     const call: Captured = {
       url: input.toString(),
       method: init?.method ?? "GET",
@@ -200,6 +200,9 @@ describe("HTTP surface", () => {
     const health = await handler(new Request("http://127.0.0.1/health"));
     expect(health.status).toBe(200);
     expect(health.headers.get("cache-control")).toBe("no-store");
+    const healthHead = await handler(new Request("http://127.0.0.1/health", { method: "HEAD" }));
+    expect(healthHead.status).toBe(200);
+    expect(await healthHead.text()).toBe("");
     expect(await health.json()).toEqual({
       ok: true,
       service: "mos-systems",

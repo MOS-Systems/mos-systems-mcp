@@ -70,12 +70,13 @@ describe("legacy notice headers (fetch handler: Worker, Vercel and Node)", () =>
       await handler(new Request("http://127.0.0.1/")),
       await handler(new Request("http://127.0.0.1/", { method: "HEAD" })),
       await handler(new Request("http://127.0.0.1/health")),
+      await handler(new Request("http://127.0.0.1/health", { method: "HEAD" })),
       await handler(initializeRequest()),
       await handler(new Request("http://127.0.0.1/mcp", { method: "OPTIONS" })),
       await handler(new Request("http://127.0.0.1/does-not-exist")),
       await handler(new Request("http://127.0.0.1/", { method: "POST", body: "{}" })),
     ];
-    expect(responses.map((response) => response.status)).toEqual([200, 200, 200, 200, 204, 404, 404]);
+    expect(responses.map((response) => response.status)).toEqual([200, 200, 200, 200, 200, 204, 404, 404]);
     for (const response of responses) expectLegacyHeaders(response.headers);
   });
 

@@ -41,7 +41,7 @@
     "smoke": "node scripts/inspector-smoke.mjs",
     "smoke:live": "node scripts/smoke-live.mjs",
     "validate": "node scripts/validate-manifests.mjs",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit",
     "compare": "node scripts/compare-live.mjs",
     "compare:live": "node scripts/compare-live.mjs --live"
   },
